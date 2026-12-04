@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>목소리로 숫자 배우기</title>
+<link rel="stylesheet" href="/vendor/pretendard/pretendard.css">
+<link rel="stylesheet" href="/vendor/katex.min.css">
+<script defer src="/vendor/katex.min.js"></script>
+<link rel="stylesheet" href="/style.css">
+</head><body>
+<div id="app">
+
+<!-- ================= 홈 ================= -->
+<section class="screen on" id="s-home">
+  <div class="glass on-glass">
+    <div class="hero">
+      <div class="brand">VOICE<br>DIGITS</div>
+      <p class="sub" style="max-width:540px;margin-top:14px">
+        우리 목소리를 모아서, 0부터 9까지를 알아듣는 신경망을 직접 학습시킵니다.</p>
+      <p class="tiny" id="home-stat">서버 자료를 불러오는 중…</p>
+      <div class="big-choice">
+        <button class="choice" onclick="go('rec')">
+          <div class="t">녹음하기</div>
+          <div class="tiny">0부터 9까지 네 번씩 발음하면, 소리가 64개의 숫자로 바뀌어 저장됩니다.</div>
+        </button>
+        <button class="choice" onclick="go('train')">
+          <div class="t">AI 학습</div>
+          <div class="tiny">모인 자료를 골라 경사하강법으로 학습시키고, 손실이 줄어드는 과정을 지켜봅니다.</div>
+        </button>
+      </div>
+    </div>
+  </div>
+  <p class="tiny" style="text-align:center;margin-top:18px">
+    마이크 권한이 필요합니다. 녹음된 소리는 저장되지 않고, 64개의 숫자로 바뀐 값만 서버로 갑니다.</p>
+</section>
+
+<!-- ================= 녹음 ================= -->
+<section class="screen" id="s-rec">
+  <div class="glass topbar">
+    <button class="btn btn-g" onclick="go('home')">← 처음으로</button>
+    <h2>녹음</h2>
+  </div>
+  <div class="grid2">
+    <div class="glass on-glass pad">
+      <div class="stage" id="stage">
+        <canvas id="wave"></canvas>
+        <div class="digit" id="big">0</div>
+        <div class="hint" id="hint">준비 중…</div>
+      </div>
+      <div class="row" style="margin-top:18px">
+        <div class="beads" id="beads"></div>
+      </div>
+      <div class="row" style="margin-top:18px">
+        <label class="fld" style="color:#FFF8EC">반복 횟수
+          <input type="number" id="reps" min="4" max="10" value="4"></label>
+        <label class="fld" style="color:#FFF8EC">이름(선택)
+          <input type="text" id="who" maxlength="12" placeholder="예: 지호"></label>
+      </div>
+      <div class="row" style="margin-top:18px">
+        <button class="btn btn-g btn-s" id="b-start">녹음 시작</button>
+        <button class="btn btn-g btn-s" id="b-skip" disabled>이번 것 다시</button>
+        <button class="btn btn-g btn-s" id="b-stop" disabled>녹음 마치기</button>
+      </div>
+      <p class="tiny" id="rec-msg" style="margin-top:12px">&nbsp;</p>
+    </div>
+
+    <div class="board">
+      <div class="row" style="margin-bottom:10px">
+        <h3>저장된 벡터 <span class="num" id="cnt">0</span>개</h3>
+        <span class="tiny sp">타일을 누르면 그 발음만 다시 녹음합니다</span>
+      </div>
+      <div class="tiles" id="tiles"></div>
+      <div class="row" style="margin-top:16px">
+        <button class="btn btn-w btn-s" id="b-send" disabled>결과 전송</button>
+        <button class="btn btn-ln btn-s" id="b-redo" disabled>선택한 것 다시 녹음</button>
+        <button class="btn btn-ln btn-s" id="b-clear" disabled>전부 지우기</button>
+      </div>
+      <p class="tiny" style="margin-top:10px">전송을 눌러야 서버에 저장됩니다. 그 전에는 이 브라우저에만 있습니다.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 학습 ================= -->
+<section class="screen" id="s-train">
+  <div class="glass topbar">
+    <button class="btn btn-g" onclick="go('home')">← 처음으로</button>
+    <h2>AI 학습</h2>
+  </div>
+  <div class="grid2">
+    <div class="board">
+      <div class="row" style="margin-bottom:10px">
+        <h3>학습 자료</h3>
+        <button class="btn btn-ln btn-s sp" id="b-all">전체 선택</button>
+        <button class="btn btn-ln btn-s" id="b-none">전체 해제</button>
+      </div>
+      <div id="dslist" style="max-height:300px;overflow:auto"></div>
+      <p class="tiny" id="dssum" style="margin-top:8px"></p>
+      <div class="row" style="margin-top:16px">
+        <label class="fld">학습률 η<input type="number" id="lr" value="3" step="0.1" min="0.01"></label>
+        <label class="fld">에폭<input type="number" id="ep" value="400" step="50" min="10"></label>
+        <label class="fld">초기값 씨앗<input type="number" id="seed" value="7" min="1"></label>
+      </div>
+      <div class="row" style="margin-top:16px">
+        <button class="btn btn-w btn-s" id="b-train">새로 학습</button>
+        <button class="btn btn-ln btn-s" id="b-cont" disabled>이어서 학습</button>
+        <button class="btn btn-ln btn-s" id="b-pause" disabled>멈춤</button>
+        <button class="btn btn-ln btn-s" id="b-detail">상세 보기</button>
+      </div>
+    </div>
+    <div class="board">
+      <h3 style="margin-bottom:10px">손실 함수의 변화</h3>
+      <canvas class="chart" id="chart"></canvas>
+      <div class="panel lite" style="margin-top:14px">
+        <div class="kv"><span>에폭</span><span class="num" id="m-ep">—</span></div>
+        <div class="kv"><span>평균 손실 <span class="tiny">L</span></span><span class="num" id="m-loss">—</span></div>
+        <div class="kv"><span>직전 대비 변화량 <span class="tiny">ΔL</span></span><span class="num" id="m-d">—</span></div>
+        <div class="kv"><span>학습 자료 정확도</span><span class="num" id="m-acc">—</span></div>
+        <div class="kv"><span>표본 수</span><span class="num" id="m-n">—</span></div>
+      </div>
+      <div class="panel lite" style="margin-top:12px">
+        <div class="row"><h3>다 됐으면</h3>
+          <button class="btn btn-w btn-s sp" id="b-use" disabled>이 모델로 분류하기 →</button></div>
+        <p class="tiny" style="margin-top:9px">원하는 지점에서 <b>멈춤</b>을 누르고 넘어가면, 그 순간의 가중치로 분류합니다. 돌아와서 <b>이어서 학습</b>할 수도 있습니다.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 분류 ================= -->
+<section class="screen" id="s-test">
+  <div class="glass topbar">
+    <button class="btn btn-g" onclick="go('train')">← 학습으로</button>
+    <h2>분류</h2>
+  </div>
+  <div class="board" id="nomodel" style="display:none">
+    <h3>아직 학습한 모델이 없습니다</h3>
+    <p class="tiny" style="margin:8px 0 14px">학습 화면에서 자료를 고르고 한 번 돌린 뒤에 돌아와 주세요.</p>
+    <button class="btn btn-w btn-s" onclick="go('train')">학습하러 가기</button>
+  </div>
+  <div id="haz">
+    <div class="board" style="margin-bottom:14px"><div id="mstat" class="row" style="gap:22px"></div></div>
+    <div class="grid2">
+      <div class="glass on-glass pad">
+        <div style="display:grid;place-items:center;gap:16px;padding:10px 0 4px">
+          <button id="b-listen" class="micbtn">한 번<br>듣기</button>
+          <label class="row" style="gap:8px;font-size:14px;cursor:pointer">
+            <input type="checkbox" id="loopmode" style="width:17px;height:17px;accent-color:#fff">
+            연속으로 계속 듣기</label>
+          <p id="t-state" class="tiny" style="min-height:20px">버튼을 누르고 숫자를 말해 보세요.</p>
+        </div>
+        <div id="t-result"></div>
+      </div>
+      <div class="board">
+        <div class="row" style="margin-bottom:10px"><h3>기록</h3>
+          <span class="tiny sp" id="t-acc">아직 없음</span></div>
+        <div id="t-log" style="max-height:420px;overflow:auto"></div>
+        <button class="btn btn-ln btn-s" id="b-tclear" style="margin-top:12px">기록 지우기</button>
+        <p class="tiny" style="margin-top:9px">맞았는지 직접 표시하면 <b>처음 듣는 목소리에 대한 정확도</b>가 쌓입니다. 학습 자료 정확도와 비교해 보세요.</p>
+      </div>
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- ================= 상세 ================= -->
+<div id="detail"><div class="sheet">
+  <div class="row shead"><h2>구조와 유도</h2>
+    <button class="btn btn-ln btn-s sp" id="b-close">닫기</button></div>
+  <div class="scrollx"><svg id="mlp" viewBox="0 0 900 260" aria-label="다층 퍼셉트론 구조"></svg></div>
+  <div class="scrollhint">그림을 옆으로 밀어서 보세요 →</div>
+  <div class="row" style="margin:6px 0 14px">
+    <button class="btn btn-ln btn-s" id="b-params">매개변수 값 보기</button>
+    <span class="tiny" id="pcount"></span>
+  </div>
+  <div id="params" style="display:none"></div>
+  <div class="proof" id="proof"></div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+<script src="/js/nn.js"></script>
+<script src="/js/audio.js"></script>
+<script src="/js/math.js"></script>
+<script src="/js/app.js"></script>
+<script src="/js/train.js"></script>
+<script src="/js/test.js"></script>
+</body></html>
