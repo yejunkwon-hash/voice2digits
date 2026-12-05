@@ -124,10 +124,23 @@ async function runRec() {
   await Mic.calibrate(900);
   $('#rec-msg').textContent = '';
 
+  let lastRound = -1;
   for (let i = 0; i < REC.plan.length; i++) {
     if (REC.abort) break;
     REC.i = i; renderBeads();
     const p = REC.plan[i];
+    if (p.r !== lastRound) {                       // 회차가 바뀌는 순간
+      if (lastRound >= 0) {
+        $('#big').textContent = '↻';
+        $('#hint').textContent = `${p.r + 1}회차 — 다시 처음부터 하겠습니다`;
+        $('#rec-msg').textContent = `${REC.plan.length / 10}회 중 ${p.r + 1}회차`;
+        const t = performance.now();
+        while (performance.now() - t < 2000 && !REC.abort) { drawWave(Mic.frame().level); await sleep(33); }
+        if (REC.abort) break;
+        $('#rec-msg').textContent = '';
+      }
+      lastRound = p.r;
+    }
     if (REC.got.has(key(p.d, p.r))) continue;
     let res = await captureOne(p.d, p.r);
     if (REC.abort) break;

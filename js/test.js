@@ -3,10 +3,17 @@
 const TE = { log: [], busy: false, loop: false, stopReq: false };
 
 function enterTest() {
-  const has = !!TR.model;
+  const has = !!TR.model && !TR.running;
   $('#nomodel').style.display = has ? 'none' : 'block';
   $('#haz').style.display     = has ? 'block' : 'none';
-  if (!has) return;
+  if (!has) {
+    $('#nomodel').querySelector('h3').textContent =
+      TR.running ? '아직 학습이 끝나지 않았습니다' : '아직 학습한 모델이 없습니다';
+    $('#nomodel').querySelector('p').textContent =
+      TR.running ? '학습이 끝나야 그 가중치로 판정할 수 있습니다. 진척도를 확인해 주세요.'
+                 : '학습 화면에서 자료를 고르고 한 번 돌린 뒤에 돌아와 주세요.';
+    return;
+  }
   const e = TR.lastEval || NN.evaluate(TR.model, TR.samples);
   const sh = TR.model.shape.join(' → ');
   $('#mstat').innerHTML =

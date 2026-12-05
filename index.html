@@ -20,7 +20,7 @@
       <div class="big-choice">
         <button class="choice" onclick="go('rec')">
           <div class="t">녹음하기</div>
-          <div class="tiny">0부터 9까지 네 번씩 발음하면, 소리가 64개의 숫자로 바뀌어 저장됩니다.</div>
+          <div class="tiny">0부터 9까지 네 번씩 발음하면, 소리가 320개의 숫자로 바뀌어 저장됩니다.</div>
         </button>
         <button class="choice" onclick="go('train')">
           <div class="t">AI 학습</div>
@@ -30,7 +30,7 @@
     </div>
   </div>
   <p class="tiny" style="text-align:center;margin-top:18px">
-    마이크 권한이 필요합니다. 녹음된 소리는 저장되지 않고, 64개의 숫자로 바뀐 값만 서버로 갑니다.</p>
+    마이크 권한이 필요합니다. 녹음된 소리는 저장되지 않고, 320개의 숫자로 바뀐 값만 서버로 갑니다.</p>
 </section>
 
 <!-- ================= 녹음 ================= -->
@@ -94,10 +94,17 @@
       </div>
       <div id="dslist" style="max-height:300px;overflow:auto"></div>
       <p class="tiny" id="dssum" style="margin-top:8px"></p>
-      <div class="row" style="margin-top:16px">
-        <label class="fld">학습률 η<input type="number" id="lr" value="3" step="0.1" min="0.01"></label>
-        <label class="fld">에폭<input type="number" id="ep" value="400" step="50" min="10"></label>
-        <label class="fld">초기값 씨앗<input type="number" id="seed" value="7" min="1"></label>
+      <div class="row" style="margin-top:16px;align-items:flex-end">
+        <label class="fld">학습 횟수
+          <input type="number" id="ep" value="400" step="50" min="10"></label>
+        <span class="tiny" style="flex:1;min-width:190px">전체 자료를 몇 번 반복해 볼지입니다. 한 번 도는 것을 1회라고 셉니다. 400이면 충분하고, 손실이 더 안 내려가면 거기서 멈추세요.</span>
+      </div>
+      <p class="tiny" id="autonote" style="margin-top:10px">학습률과 처음 가중치는 자료를 보고 자동으로 정합니다.</p>
+      <div id="prog" style="display:none;margin-top:14px">
+        <div style="height:8px;border-radius:5px;background:rgba(42,32,21,.12);overflow:hidden">
+          <i id="progbar" style="display:block;height:100%;width:0%;background:var(--orange);transition:width .12s linear"></i>
+        </div>
+        <p class="tiny num" id="progtxt" style="margin-top:7px">준비 중…</p>
       </div>
       <div class="row" style="margin-top:16px">
         <button class="btn btn-w btn-s" id="b-train">새로 학습</button>

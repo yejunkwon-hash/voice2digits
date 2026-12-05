@@ -1,7 +1,7 @@
 'use strict';
 /* 자료 선택 · 경사하강 학습 · 손실 그래프 · 구조와 유도 */
 const TR = { rows: [], sel: new Set(), samples: [], model: null, hist: [],
-             running: false, raf: 0, stop: false, lastEval: null, stoppedAt: 0 };
+             running: false, raf: 0, stop: false, lastEval: null, stoppedAt: 0, lr: 2, seed: 1 };
 
 async function loadDatasets() {
   const host = $('#dslist');
@@ -80,18 +80,49 @@ async function fetchSamples() {
   if (!TR.samples.length) { toast('쓸 수 있는 표본이 없습니다.'); return false; }
   return true;
 }
+/* 학습률을 자동으로 고른다: 후보마다 짧게 돌려 보고 손실이 가장 낮은 것을 쓴다.
+   발산해서 NaN 이 되는 후보는 버린다.                                        */
+function pickLR(samples, seed) {
+  const cands = [0.3, 0.6, 1.2, 2.5, 5, 10], probe = 12;
+  let best = cands[0], bestL = Infinity;
+  for (const lr of cands) {
+    const m = NN.init(seed);
+    let L = Infinity;
+    for (let e = 0; e < probe; e++) L = NN.step(m, samples, lr);
+    if (Number.isFinite(L) && L < bestL) { bestL = L; best = lr; }
+  }
+  return best;
+}
+/* 처음 가중치: 씨앗을 몇 개 시험해서 출발 손실이 가장 낮은 것을 고른다 */
+function pickSeed(samples) {
+  let best = 1, bestL = Infinity;
+  for (let s = 1; s <= 6; s++) {
+    const e = NN.evaluate(NN.init(s), samples);
+    if (e.loss < bestL) { bestL = e.loss; best = s; }
+  }
+  return best;
+}
 async function runTrain(fresh) {
   $('#b-train').disabled = true; $('#b-cont').disabled = true;
   if (fresh || !TR.samples.length) { if (!(await fetchSamples())) { sumDs(); return; } }
+  $('#prog').style.display = 'block';
+  $('#progtxt').textContent = '학습률을 고르는 중…';
+  $('#progbar').style.width = '0%';
+  await new Promise(r => setTimeout(r, 30));
   if (fresh || !TR.model) {
-    TR.model = NN.init(Math.max(1, +$('#seed').value || 7));
+    TR.seed = pickSeed(TR.samples);
+    TR.lr   = pickLR(TR.samples, TR.seed);
+    TR.model = NN.init(TR.seed);
     if (fresh) TR.hist = [];
+    $('#autonote').textContent =
+      `자동으로 정했습니다 — 학습률 η = ${TR.lr}, 처음 가중치 씨앗 ${TR.seed}번.`;
   }
   TR.stop = false; TR.running = true;
-  $('#b-pause').disabled = false; $('#b-use').disabled = true;
+  $('#b-pause').disabled = false; $('#b-use').disabled = true; $('#b-detail').disabled = false;
   $('#m-n').textContent = TR.samples.length;
-  const lr = Math.max(.01, +$('#lr').value || 3);
+  const lr = TR.lr;
   const total = TR.hist.length + Math.max(10, +$('#ep').value || 400);
+  const from = TR.hist.length;
   let ep = TR.hist.length;
   const tick = () => {
     if (TR.stop) return finish(ep, total);
@@ -100,6 +131,9 @@ async function runTrain(fresh) {
       TR.hist.push(NN.step(TR.model, TR.samples, lr)); ep++;
     }
     const L = TR.hist[TR.hist.length - 1], P = TR.hist[TR.hist.length - 2];
+    const pct = Math.min(100, (ep - from) / Math.max(1, total - from) * 100);
+    $('#progbar').style.width = pct.toFixed(1) + '%';
+    $('#progtxt').textContent = `${ep - from} / ${total - from}회  (${pct.toFixed(0)}%) · 끝나면 분류할 수 있습니다`;
     $('#m-ep').textContent = ep + ' / ' + total;
     $('#m-loss').textContent = L.toFixed(5);
     $('#m-d').textContent = P == null ? '—' : (L - P >= 0 ? '+' : '') + (L - P).toExponential(2);
@@ -111,6 +145,8 @@ async function runTrain(fresh) {
 function finish(ep, total) {
   cancelAnimationFrame(TR.raf); TR.running = false;
   $('#b-pause').disabled = true; $('#b-cont').disabled = false; $('#b-use').disabled = false;
+  $('#progbar').style.width = '100%';
+  $('#progtxt').textContent = `${ep}회 학습 완료 — 이제 분류할 수 있습니다`;
   sumDs();
   const e = NN.evaluate(TR.model, TR.samples);
   TR.lastEval = e; TR.stoppedAt = ep;
@@ -122,7 +158,7 @@ function finish(ep, total) {
 $('#b-train').onclick = () => runTrain(true);
 $('#b-cont').onclick  = () => runTrain(false);
 $('#b-pause').onclick = () => { TR.stop = true; };
-$('#b-use').onclick   = () => go('test');
+$('#b-use').onclick   = () => { if (TR.running) return toast('학습이 끝난 뒤에 넘어갈 수 있습니다.'); go('test'); };
 
 /* ---------- 구조 도식 ---------- */
 function drawMLP() {
