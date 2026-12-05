@@ -100,7 +100,8 @@
     return new Promise(resolve => {
       const on = noiseFloor * 1.6, off = noiseFloor * 1.15;
       let state='wait', t0=performance.now(), startT=0, lastLoud=0;
-      const frames=[], pre=[];
+      const frames=[];
+      let lastLoudIdx = -1;                                   // 마지막으로 소리가 있던 프레임
       cancelFlag = false;
       (function loop() {
         if (!ctx) return resolve({ ok:false, reason:'closed' });
@@ -108,17 +109,22 @@
         const f = frame(), now = performance.now();
         if (o.onTick) o.onTick(f.level, state);
         if (state === 'wait') {
-          pre.push(f.band); if (pre.length > 3) pre.shift();     // 시작 직전 3프레임도 담는다
-          if (f.level > on) { state='voice'; startT=now; lastLoud=now; frames.push(...pre, f.band); }
+          /* 앞의 pre-roll 을 담지 않는다.
+             학습 자료를 만드는 segmentize() 는 문턱을 넘은 프레임부터 시작하므로
+             여기서 앞뒤를 더 담으면 같은 발음이라도 다른 벡터가 된다.          */
+          if (f.level > on) { state='voice'; startT=now; lastLoud=now; frames.push(f.band); lastLoudIdx = 0; }
           else if (now - t0 > o.timeoutMs) { cancelAnimationFrame(raf); return resolve({ ok:false, reason:'timeout' }); }
         } else {
           frames.push(f.band);
-          if (f.level > off) lastLoud = now;
+          if (f.level > off) { lastLoud = now; lastLoudIdx = frames.length - 1; }
           const dur = now - startT;
           if ((now - lastLoud > o.holdMs && dur > o.minMs) || dur > o.maxMs) {
             cancelAnimationFrame(raf);
-            if (frames.length < 6) return resolve({ ok:false, reason:'short' });
-            return resolve({ ok:true, v: toVector(frames), ms: Math.round(dur) });
+            /* 뒤쪽 무음을 잘라낸다. segmentize() 의 cur.slice(0, len - quiet) 와 같은 처리.
+               이것을 빼면 16구간 가운데 뒤 1/3이 침묵으로 채워져 학습 때와 시간축이 어긋난다. */
+            const seg = frames.slice(0, Math.max(1, lastLoudIdx + 1));
+            if (seg.length < 6) return resolve({ ok:false, reason:'short' });
+            return resolve({ ok:true, v: toVector(seg), ms: Math.round(dur), frames: seg.length });
           }
         }
         raf = requestAnimationFrame(loop);
