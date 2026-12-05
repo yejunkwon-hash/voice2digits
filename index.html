@@ -8,26 +8,19 @@
 <script defer src="vendor/katex.min.js"></script>
 <link rel="stylesheet" href="style.css">
 <style>
-/* ---------- 첫 화면 로고 ---------- */
-.v2d-logo{width:106px;height:106px;margin-bottom:10px;
-  animation:v2din .72s cubic-bezier(.2,.9,.3,1) both}
-.v2d-logo svg{width:100%;height:100%;display:block;
-  filter:drop-shadow(0 10px 20px rgba(86,44,12,.30))}
-.v2d-logo text{font-family:var(--sans);font-size:43px;font-weight:700;letter-spacing:-1px}
-.v2d-logo .sp{transform-origin:80px 72px;animation:v2dsp 3.6s ease-in-out infinite}
-@keyframes v2din{from{opacity:0;transform:translateY(16px) scale(.93)}to{opacity:1;transform:none}}
-@keyframes v2dsp{0%,100%{opacity:.85;transform:scale(1) rotate(0)}
-                 50%{opacity:1;transform:scale(1.13) rotate(14deg)}}
-@media(max-width:720px){.v2d-logo{width:74px;height:74px;margin-bottom:6px}
-  .v2d-logo text{font-size:46px}}
-@media(prefers-reduced-motion:reduce){.v2d-logo,.v2d-logo .sp{animation:none}}
-#s-home .brand{white-space:nowrap;letter-spacing:.17em}
-#s-home .brand .two{display:inline-block;width:1.04em;height:1.04em;line-height:1.045em;
-  margin:0 .30em;border-radius:50%;background:#F0A64E;color:#3A2A14;
-  font-size:.80em;font-weight:700;letter-spacing:0;text-align:center;
-  box-shadow:0 4px 12px rgba(86,44,12,.26);vertical-align:.05em}
-@media(max-width:720px){#s-home .brand{font-size:26px;letter-spacing:.12em}}
-@media(max-width:380px){#s-home .brand{font-size:22px;letter-spacing:.08em}}
+/* ---------- 첫 화면 워드마크 ---------- */
+@font-face{font-family:V2;font-weight:400;font-style:normal;font-display:swap;
+  src:url(data:font/woff2;base64,d09GMgABAAAAAALsAA8AAAAABhAAAAKTAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGyAcKgZgP1NUQVReADQRCAqBFIEiATYCJAMICwYABCAFhQQHIAwHGxIFERWcbwh+JNhOo6O+kS5Kp02ydO998A/6x3tuki+hHSFhgjZJWzf5BcDS2pBUFnFJ0FTyyc5ebIf59Kfyt2jA8yhbLMhz+ATNBXwsoAhGaHXoAi5wzytUIC+wVL35ywvRSTK5O+7PIyCQZFJRnXpN2uCPA/A8AABjkUs+ZlnokJ5jhhEPE047100r8AGfaHcYWHcuMSepaPJRSrE6cExhOmepSEX/63/fst7WpgMCsBt8XgLpWITwxwLRWKAYM3zE6ElyML7/gDGyaOCYnkMUhcGXSDIRgIIJAizCyEcrwJwELAajaAAEgAEXT412pBNHlFb0PJZ5dwTg6BWFmVwHBwioANQBuhlAFYLU/8kLzXz8OHDRw4dtA2eeuRG0+No5Zpy9Oku3H6c+fvKkU48e2Q/Vz6gyJkJBpsWsK3snj56esnRw0z3zurYbvLN76yMBk3ISKm3KSO2UkZXvvywrq1VqzaKA2b2u3xy9dumFQX3292mcPala36Zt51aLS16X1wgABBg12NuxaeXuYVW++Vu/uwAvroQvA3i3vmpf7/vvk98+v5/4YgAQFBP7fYCov4dnEPxK4w7zyDWmBQIMc/CjLw4BAABgERDCLixyAcBJuEGkcxKGUF7CUoOPcJSrED4kqhPjS7HG8GQJ1g444rUfPoTyEsH46yKiCNbN56IJ1FNq40nSX261IRj09v8Jd4OwTmQSWzgkksE5TxwKgpUnk+QF1AxRWiy6XW3JeN4RSdS1scSCci/I8hDb9EuxG2daPdz39vspXVH7kOWDTq83XlpqLI1MMWWgTfVch2AkT0zDs78diNGce/HCgrwTWLKCQR54FH+0SDYEqKB3TfhjLK4CeFsYqOpReXMPu6UAAA==) format('woff2')}
+#s-home .brand{font-weight:300;font-size:46px;letter-spacing:.22em;white-space:nowrap;
+  display:inline-flex;align-items:baseline;justify-content:center;color:#FFF8EC;
+  animation:v2din .8s cubic-bezier(.2,.9,.3,1) both}
+#s-home .brand .two{font-family:V2,serif;font-weight:400;font-size:1.52em;line-height:0;
+  letter-spacing:0;margin:0 .20em;color:#fff}
+@keyframes v2din{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#s-home .brand{animation:none}}
+@media(max-width:860px){#s-home .brand{font-size:34px;letter-spacing:.16em}}
+@media(max-width:520px){#s-home .brand{font-size:26px;letter-spacing:.11em}}
+@media(max-width:380px){#s-home .brand{font-size:22px;letter-spacing:.07em}}
 </style>
 
 </head><body>
@@ -38,21 +31,6 @@
 <section class="screen on" id="s-home">
   <div class="glass on-glass">
     <div class="hero">
-      <div class="v2d-logo" aria-hidden="true">
-        <svg viewBox="0 0 320 320" xmlns="http://www.w3.org/2000/svg">
-          <rect x="10" y="10" width="300" height="300" rx="76"
-                fill="rgba(255,255,255,.18)" stroke="rgba(255,255,255,.42)" stroke-width="2.5"/>
-          <g fill="none" stroke="#FFF8EC" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M128 92 a30 30 0 0 1 60 0 v58 a30 30 0 0 1 -60 0 z"/>
-            <path d="M98 142 a60 60 0 0 0 120 0"/>
-            <path d="M158 202 v34"/><path d="M128 236 h60"/>
-          </g>
-          <g fill="#FFF8EC" opacity=".93">
-            <text x="231" y="98">1</text><text x="252" y="143">2</text><text x="229" y="188">3</text>
-          </g>
-          <path class="sp" d="M70 72 l10 -30 l10 30 l30 10 l-30 10 l-10 30 l-10 -30 l-30 -10 z" fill="#F0A64E"/>
-        </svg>
-      </div>
       <div class="brand">VOICE<span class="two">2</span>DIGITS</div>
       <p class="sub" style="max-width:540px;margin-top:14px">
         우리 목소리를 모아서, 0부터 9까지를 알아듣는 신경망을 직접 학습시킵니다.</p>
