@@ -216,7 +216,7 @@ async function runTrain(fresh) {
   $('#b-pause').disabled = false; $('#b-use').disabled = true; $('#b-detail').disabled = false;
   $('#m-n').textContent = TR.samples.length;
   const lr = TR.lr;
-  const total = TR.hist.length + Math.max(10, +$('#ep').value || 400);
+  const total = TR.hist.length + Math.max(10, +$('#ep').value || 1000);
   const from = TR.hist.length;
   let ep = TR.hist.length;
   const tick = () => {
