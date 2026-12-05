@@ -172,9 +172,10 @@ function drawWave(level) {
   c.setLineDash([]);
 }
 
+const READ = ['영','일','이','삼','사','오','육','칠','팔','구'];   // 숫자를 읽는 법을 통일한다
 async function captureOne(d, r) {
   $('#big').textContent = d;
-  $('#hint').textContent = `“${d}” 라고 또박또박 말해 주세요`;
+  $('#hint').textContent = `“${READ[d]}” — 또박또박 말해 주세요`;
   const res = await Mic.capture({ onTick: (lv, st) => {
     drawWave(lv);
     if (st === 'voice') $('#hint').textContent = '듣고 있습니다…';
@@ -203,8 +204,8 @@ async function runRec() {
   if (REC.abort) { showMsg(null); return endRec(); }
 
   // 2단계 — 안내 + 3, 2, 1
-  const TITLE = '0부터 9까지, 또박또박 큰 소리로 이어서 말해 주세요';
-  const SUB   = '숫자마다 한 박자씩 쉬어 주세요. 쉬는 구간으로 열 개를 끊어 냅니다.';
+  const TITLE = '영 · 일 · 이 · 삼 · 사 · 오 · 육 · 칠 · 팔 · 구';
+  const SUB   = '이대로 또박또박 큰 소리로 이어서 말해 주세요. ‘하나, 둘, 셋’이 아닙니다. 숫자마다 한 박자씩 쉬면 쉬는 구간으로 열 개를 끊어 냅니다.';
   $('#hint').textContent = '2단계 · 곧 시작합니다';
   for (let c = 3; c >= 1; c--) {
     if (REC.abort) break;
@@ -260,7 +261,7 @@ async function runRec() {
       } else {
         showMsg({ title: `${segs.length}개로 들렸습니다`,
                   sub: segs.length < 10
-                    ? '열 개가 안 됐습니다. 더 큰 소리로, 숫자 사이를 한 박자씩 또렷하게 쉬고 다시 해주세요.'
+                    ? '열 개가 안 됐습니다. 영·일·이·삼·사·오·육·칠·팔·구 를 더 큰 소리로, 한 박자씩 쉬며 다시 해주세요.'
                     : '열 개보다 많습니다. 한 숫자를 두 번 끊어 말했을 수 있습니다. 이어서 또박또박 말해 주세요.' });
         $('#hint').textContent = '다시 합니다';
         await sleep(2800);
