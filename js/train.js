@@ -33,7 +33,7 @@ async function loadDatasets() {
     return `<label class="ds">
       <input type="checkbox" data-id="${r.id}" checked>
       <span style="min-width:52px"><b>${r.no}번</b></span>
-      <span class="nm">${r.name ? r.name : '<span class="tiny">이름 없음</span>'}</span>
+      <span class="nm">${r.name ? maskName(r.name) : '<span class="tiny">이름 없음</span>'}</span>
       <span class="tiny num">${r.count}개${miss.length ? ' · 빠진 숫자 ' + miss.join(',') : ''}</span>
       <span class="dt tiny num">${when}</span>
     </label>`; }).join('');

@@ -240,8 +240,9 @@ async function runRec() {
       const res = await Mic.captureSequence({ need: 10, onTick: (lv, n, voicing) => {
         drawWave(lv);
         $('#big').textContent = n >= 10 ? '✓' : String(n);
-        $('#hint').textContent = voicing ? `듣고 있습니다 — ${n}개까지 들었습니다`
-                                         : `${n} / 10 개 들었습니다`;
+        $('#hint').textContent = n >= 10 ? '열 개를 다 받았습니다 — 그만 말해도 됩니다'
+                 : voicing ? `듣고 있습니다 — ${n}개까지 들었습니다`
+                           : `${n} / 10 개 들었습니다`;
       }});
       if (REC.abort) break;
       const segs = (res && res.segs) || [];
@@ -321,4 +322,8 @@ $('#b-send').onclick  = async () => {
   } catch (e) { toast('전송하지 못했습니다: ' + e.message, 3400); }
   $('#b-send').disabled = false;
 };
+$('#who').addEventListener('input', () => {
+  const v = $('#who').value.trim();
+  $('#whomask').innerHTML = v ? `<b>${maskName(v)}</b> 로 올라갑니다` : '&nbsp;';
+});
 renderTiles(); homeStat(); refreshBox();

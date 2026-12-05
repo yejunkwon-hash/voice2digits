@@ -210,6 +210,13 @@
         }
         if (o.onTick) o.onTick(f.level, live, inSeg);
 
+        // 열 개를 다 받으면 바로 멈춘다 — 뒤에 "십"을 더 말해도 안 들어가게
+        if (live >= o.need && !inSeg) {
+          cancelAnimationFrame(raf);
+          const best = bestSplit(frames, o.need, noiseFloor);
+          return resolve({ ok:true, segs: best.segs.map(toVector), tried: best, full:true });
+        }
+
         if (!started && now - t0 > o.startWaitMs) { cancelAnimationFrame(raf);
           return resolve({ ok:false, reason:'timeout', segs:[] }); }
         if (started && !inSeg && now - lastLoud > o.tailMs) {

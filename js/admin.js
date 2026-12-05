@@ -72,7 +72,7 @@ async function admLoad() {
       const t = new Date(r.createdAt), z = n => String(n).padStart(2, '0');
       return `<div class="admrow" data-id="${r.id}">
         <b style="min-width:46px">${r.no}번</b>
-        <span style="flex:1;min-width:80px">${r.name || '<span class="tiny">이름 없음</span>'}</span>
+        <span style="flex:1;min-width:80px">${r.name ? maskName(r.name) : '<span class="tiny">이름 없음</span>'}</span>
         <span class="tiny num">${r.count}개</span>
         <span class="tiny num">${t.getFullYear()}.${z(t.getMonth()+1)}.${z(t.getDate())} ${z(t.getHours())}:${z(t.getMinutes())}</span>
         <button class="del">삭제</button></div>`;
