@@ -21,7 +21,7 @@
       <div class="big-choice">
         <button class="choice" onclick="go('rec')">
           <div class="t">녹음하기</div>
-          <div class="tiny">0부터 9까지 네 번씩 발음하면, 소리가 320개의 숫자로 바뀌어 저장됩니다.</div>
+          <div class="tiny">0부터 9까지(영·일·이·삼·사·오·육·칠·팔·구) 네 번씩 발음하면, 소리가 320개의 숫자로 바뀌어 저장됩니다.</div>
         </button>
         <button class="choice" onclick="go('train')">
           <div class="t">AI 학습</div>
@@ -88,7 +88,10 @@
       <div class="panel" style="margin-top:14px">
         <p class="tiny" style="line-height:1.6">
           <b>0부터 9까지 한 번에 이어서 말합니다.</b> 숫자 사이를 한 박자씩 또렷하게 쉬어 주세요.
-          쉬는 구간으로 열 개를 끊어 냅니다. 열 개로 안 끊기면 다시 하게 됩니다.<br><br>
+          쉬는 구간으로 열 개를 끊어 냅니다. 열 개로 안 끊기면 다시 하게 됩니다.<br>
+          <b style="color:#8A5A28">읽는 법은 “영 · 일 · 이 · 삼 · 사 · 오 · 육 · 칠 · 팔 · 구”입니다.</b>
+          ‘하나, 둘, 셋’이나 0을 ‘공’으로 읽으면 같은 숫자인데 다른 소리로 모이게 되어
+          학습이 망가집니다.<br><br>
           <b>녹음한 소리는 서버에 저장되지 않습니다.</b> 브라우저에서 바로
           <b>시간대별 주파수 대역 세기</b> 320개의 숫자로 바꾸고 원본은 버립니다.
           서버에 남는 것은 0~1 사이의 수 320개와 어떤 숫자였는지뿐이라, 이 값으로 목소리를 되돌릴 수 없습니다. <b>이름도 첫 글자만 남기고 가려서</b> 올라갑니다.
@@ -134,8 +137,8 @@
       <p class="tiny" id="dssum" style="margin-top:8px"></p>
       <div class="row" style="margin-top:16px;align-items:flex-end">
         <label class="fld">학습 횟수
-          <input type="number" id="ep" value="400" step="50" min="10"></label>
-        <span class="tiny" style="flex:1;min-width:190px">전체 자료를 몇 번 반복해 볼지입니다. 한 번 도는 것을 1회라고 셉니다. 400이면 충분하고, 손실이 더 안 내려가면 거기서 멈추세요.</span>
+          <input type="number" id="ep" value="1000" step="50" min="10"></label>
+        <span class="tiny" style="flex:1;min-width:190px">전체 자료를 몇 번 반복해 볼지입니다. 한 번 도는 것을 1회라고 셉니다. 1000이면 대체로 충분하고, 손실이 더 안 내려가면 거기서 멈추세요.</span>
       </div>
       <p class="tiny" id="autonote" style="margin-top:10px">학습률과 처음 가중치는 자료를 보고 자동으로 정합니다.</p>
       <div id="prog" style="display:none;margin-top:14px">
