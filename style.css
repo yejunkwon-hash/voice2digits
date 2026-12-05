@@ -305,3 +305,27 @@ label.fld input{font:inherit;font-size:15px;padding:9px 12px;border-radius:11px;
 .boxrow .tag{font-size:11.5px;padding:3px 9px;border-radius:999px;background:var(--orange);color:#fff}
 .boxrow button{font-size:13px;padding:6px 12px;border-radius:9px;border:1px solid rgba(42,32,21,.2)}
 .boxrow button:hover{background:rgba(42,32,21,.06)}
+
+/* 녹음 시작 안내 */
+.stage .msg{position:absolute;inset:0;z-index:4;display:none;flex-direction:column;
+  justify-content:center;align-items:center;text-align:center;padding:26px 28px;gap:10px;
+  background:rgba(32,22,10,.30);backdrop-filter:blur(3px)}
+.stage .msg.on{display:flex}
+.stage .msg.on ~ .hint{display:none}
+.msg .mtitle{font-size:31px;font-weight:600;line-height:1.35;color:#FFF8EC;max-width:460px;
+  text-shadow:0 4px 18px rgba(80,40,5,.4)}
+.msg .msub{font-size:17px;color:rgba(255,248,236,.86);line-height:1.5;max-width:420px}
+.msg .mcount{font-size:15px;color:rgba(255,248,236,.9);margin-top:12px;display:flex;
+  align-items:center;gap:12px}
+.msg .mcount b{font-size:46px;font-weight:700;line-height:1;min-width:44px;
+  display:inline-block;animation:tick .9s ease-out}
+@keyframes tick{0%{transform:scale(1.5);opacity:.25}55%{transform:scale(1);opacity:1}}
+.msg .mdots{display:flex;gap:7px;margin-top:4px}
+.msg .mdots i{width:9px;height:9px;border-radius:50%;background:rgba(255,248,236,.34)}
+.msg .mdots i.on{background:#FFF8EC}
+.msg.quiet{background:rgba(20,26,24,.44)}
+.msg .ring{width:54px;height:54px;border-radius:50%;border:3px solid rgba(255,248,236,.28);
+  border-top-color:#FFF8EC;animation:spin 1s linear infinite;margin-top:8px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:720px){.msg .mtitle{font-size:23px}.msg .msub{font-size:15px}
+  .msg .mcount b{font-size:38px}}

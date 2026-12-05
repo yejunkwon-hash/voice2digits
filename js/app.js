@@ -133,6 +133,21 @@ function renderTiles() {
 }
 
 /* 소리 세기 그래프 */
+function showMsg(opt) {                       // {title, sub, count, dots, quiet, ring}
+  const m = $('#msg');
+  if (!opt) { m.classList.remove('on', 'quiet'); $('#big').style.visibility = ''; return; }
+  m.classList.add('on');
+  m.classList.toggle('quiet', !!opt.quiet);
+  $('#big').style.visibility = 'hidden';
+  $('#mtitle').textContent = opt.title || '';
+  $('#msub').textContent   = opt.sub || '';
+  $('#mcount').innerHTML = opt.count != null
+    ? `녹음이 곧 시작됩니다 <b>${opt.count}</b>`
+    : (opt.ring ? '<span class="ring"></span>' : '');
+  $('#mdots').innerHTML = opt.dots
+    ? [...Array(opt.dots.n).keys()].map(i => `<i class="${i < opt.dots.on ? 'on' : ''}"></i>`).join('')
+    : '';
+}
 const LV = new Array(220).fill(0);
 function drawWave(level) {
   LV.push(Math.min(1, level * 6)); LV.shift();
@@ -178,26 +193,41 @@ async function runRec() {
   try { await Mic.start(); }
   catch { toast('마이크를 쓸 수 없습니다. 권한을 확인해 주세요.'); return endRec(); }
 
-  $('#big').textContent = '0~9';
-  $('#hint').textContent = '0부터 9까지 한 번에 이어서 말합니다. 숫자 사이를 한 박자씩 쉬어 주세요.';
-  $('#rec-msg').textContent = '지침을 읽는 중… (3초)';
-  let t0 = performance.now();
-  while (performance.now() - t0 < 3000 && !REC.abort) { drawWave(Mic.frame().level); await sleep(33); }
-  if (REC.abort) return endRec();
-
-  $('#hint').textContent = '조용히 해주세요 — 주변 소음을 재는 중';
-  $('#rec-msg').textContent = '소음 기준을 잡는 중…';
-  await Mic.calibrate(900);
+  // 1단계 — 배경 소음 측정 (따로 보여 준다)
+  showMsg({ quiet: true, ring: true,
+            title: '배경 소음을 재는 중',
+            sub: '잠깐만 조용히 해주세요. 주변 소리를 기준으로 잡습니다.' });
+  $('#hint').textContent = '1단계 · 소음 측정';
   $('#rec-msg').textContent = '';
+  await Mic.calibrate(1300);
+  if (REC.abort) { showMsg(null); return endRec(); }
+
+  // 2단계 — 안내 + 3, 2, 1
+  const TITLE = '0부터 9까지, 또박또박 큰 소리로 이어서 말해 주세요';
+  const SUB   = '숫자마다 한 박자씩 쉬어 주세요. 쉬는 구간으로 열 개를 끊어 냅니다.';
+  $('#hint').textContent = '2단계 · 곧 시작합니다';
+  for (let c = 3; c >= 1; c--) {
+    if (REC.abort) break;
+    showMsg({ title: TITLE, sub: SUB, count: c });
+    const t = performance.now();
+    while (performance.now() - t < 1000 && !REC.abort) { drawWave(Mic.frame().level); await sleep(33); }
+  }
+  showMsg(null);
+  if (REC.abort) return endRec();
 
   for (let r = 0; r < REC.reps; r++) {
     if (REC.abort) break;
-    if (r > 0) {                                   // 회차 사이 2초
-      $('#big').textContent = '↻';
-      $('#hint').textContent = `${r + 1}회차 — 다시 처음부터 하겠습니다`;
+    if (r > 0) {                                   // 회차 사이
+      $('#hint').textContent = `${r + 1}회차`;
       $('#rec-msg').textContent = `${REC.reps}회 중 ${r + 1}회차`;
-      t0 = performance.now();
-      while (performance.now() - t0 < 2000 && !REC.abort) { drawWave(Mic.frame().level); await sleep(33); }
+      for (let c = 2; c >= 1; c--) {
+        if (REC.abort) break;
+        showMsg({ title: `${r + 1}회차 — 다시 처음부터`, sub: SUB, count: c,
+                  dots: { n: REC.reps, on: r } });
+        const t = performance.now();
+        while (performance.now() - t < 1000 && !REC.abort) { drawWave(Mic.frame().level); await sleep(33); }
+      }
+      showMsg(null);
       if (REC.abort) break;
     }
     let done = false, tries = 0;
@@ -227,11 +257,13 @@ async function runRec() {
         $('#hint').textContent = `열 개를 모두 받았습니다 (${r + 1}회차)`;
         done = true; await sleep(900);
       } else {
-        $('#big').textContent = '!';
-        $('#hint').textContent = segs.length < 10
-          ? `${segs.length}개로만 들렸습니다. 숫자 사이를 더 또렷하게 쉬고 다시 해주세요`
-          : `${segs.length}개로 들렸습니다. 한 숫자를 두 번 끊어 말했을 수 있습니다. 다시 해주세요`;
-        await sleep(2600);
+        showMsg({ title: `${segs.length}개로 들렸습니다`,
+                  sub: segs.length < 10
+                    ? '열 개가 안 됐습니다. 더 큰 소리로, 숫자 사이를 한 박자씩 또렷하게 쉬고 다시 해주세요.'
+                    : '열 개보다 많습니다. 한 숫자를 두 번 끊어 말했을 수 있습니다. 이어서 또박또박 말해 주세요.' });
+        $('#hint').textContent = '다시 합니다';
+        await sleep(2800);
+        showMsg(null);
       }
     }
     if (!done && !REC.abort) { toast('여러 번 실패했습니다. 조용한 곳에서 다시 해보세요.', 4000); break; }
@@ -244,6 +276,7 @@ async function runRec() {
   endRec();
 }
 function endRec() {
+  showMsg(null);
   REC.running = false;
   $('#b-start').disabled = false; $('#b-skip').disabled = true; $('#b-stop').disabled = true;
   Mic.stop(); renderTiles();
