@@ -1,13 +1,11 @@
 'use strict';
 /* 자료 저장소. Supabase 키가 있으면 Supabase, 없으면 같은 주소의 Node 서버를 쓴다. */
 /* 이름 가리기 — 서버에 보내기 전에 여기서 가린다. 진짜 이름은 브라우저를 벗어나지 않는다.
-   한 글자: 그대로 · 두 글자: 앞 글자만 · 세 글자 이상: 앞뒤 한 글자씩         */
+   첫 글자만 남기고 나머지는 전부 별표. 김연재 → 김**                        */
 function maskName(v) {
   const a = [...String(v || '').trim()];
   if (!a.length) return '';
-  if (a.length === 1) return a[0];
-  if (a.length === 2) return a[0] + '*';
-  return a[0] + '*'.repeat(a.length - 2) + a[a.length - 1];
+  return a[0] + '*'.repeat(a.length - 1);
 }
 const Store = (() => {
   const URL = (window.SUPABASE_URL || '').replace(/\/+$/, '');
