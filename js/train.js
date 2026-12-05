@@ -3,13 +3,28 @@
 const TR = { rows: [], sel: new Set(), samples: [], model: null, hist: [],
              running: false, raf: 0, stop: false, lastEval: null, stoppedAt: 0, lr: 2, seed: 1 };
 
+let BOXES = [];
+async function loadBoxSel() {
+  try { BOXES = await Store.boxes(); } catch { BOXES = []; }
+  const sel = $('#boxsel'), keep = sel.value;
+  sel.innerHTML = '<option value="">전체</option>' +
+    BOXES.map(b => `<option value="${b.id}">${b.name}${b.active ? ' (지금 모으는 중)' : ''}</option>`).join('') +
+    '<option value="__none">모음 없음</option>';
+  if ([...sel.options].some(o => o.value === keep)) sel.value = keep;
+}
 async function loadDatasets() {
   const host = $('#dslist');
   host.innerHTML = '<p class="tiny">불러오는 중…</p>';
+  await loadBoxSel();
   try { TR.rows = await Store.list(); }
   catch (e) { host.innerHTML = `<p class="tiny">자료를 불러오지 못했습니다 (${Store.where()}).<br>${e.message}</p>`; return; }
+  TR.all = TR.rows;
   if (!TR.rows.length) {
     host.innerHTML = '<p class="tiny">아직 저장된 자료가 없습니다. 먼저 녹음해 주세요.</p>'; sumDs(); return; }
+  const want = $('#boxsel').value;
+  TR.rows = TR.all = TR.all || TR.rows;
+  TR.rows = TR.all.filter(r => want === '' ? true : want === '__none' ? !r.boxId : r.boxId === want);
+  if (!TR.rows.length) { host.innerHTML = '<p class="tiny">이 모음에는 자료가 없습니다.</p>'; TR.sel.clear(); sumDs(); return; }
   TR.sel = new Set(TR.rows.map(r => r.id));
   host.innerHTML = TR.rows.map(r => {
     const t = new Date(r.createdAt), z = n => String(n).padStart(2, '0');
@@ -18,9 +33,9 @@ async function loadDatasets() {
     return `<label class="ds">
       <input type="checkbox" data-id="${r.id}" checked>
       <span style="min-width:52px"><b>${r.no}번</b></span>
-      <span style="flex:1">${r.name ? r.name : '<span class="tiny">이름 없음</span>'}</span>
+      <span class="nm">${r.name ? r.name : '<span class="tiny">이름 없음</span>'}</span>
       <span class="tiny num">${r.count}개${miss.length ? ' · 빠진 숫자 ' + miss.join(',') : ''}</span>
-      <span style="min-width:132px" class="tiny num">${when}</span>
+      <span class="dt tiny num">${when}</span>
     </label>`; }).join('');
   host.querySelectorAll('input').forEach(cb => cb.onchange = () => {
     cb.checked ? TR.sel.add(cb.dataset.id) : TR.sel.delete(cb.dataset.id); sumDs(); });
@@ -32,6 +47,7 @@ function sumDs() {
   $('#dssum').textContent = `${sel.length}개 자료 · 표본 ${n}개 선택됨`;
   $('#b-train').disabled = n === 0 || TR.running;
 }
+$('#boxsel').onchange = () => { TR.all = null; loadDatasets(); };
 $('#b-all').onclick  = () => { TR.sel = new Set(TR.rows.map(r => r.id));
   $('#dslist').querySelectorAll('input').forEach(c => c.checked = true); sumDs(); };
 $('#b-none').onclick = () => { TR.sel.clear();
@@ -68,7 +84,86 @@ function drawChart() {
   c.beginPath(); c.arc(X(h.length - 1), Y(h[h.length - 1]), 4, 0, 7);
   c.fillStyle = '#DD7A1E'; c.fill();
 }
-addEventListener('resize', () => { drawChart(); drawMLP(); });
+addEventListener('resize', () => { 
+/* ---------- 표본 살펴보기 ---------- */
+let BRW = [];
+async function loadBrowser() {
+  $('#b-load').disabled = true; $('#brw-n').textContent = '불러오는 중…';
+  if (!(await fetchSamples())) { $('#b-load').disabled = false; $('#brw-n').textContent = '불러오지 못했습니다'; return; }
+  BRW = TR.samples.map((s, i) => ({ i, digit: s.digit, v: Array.from(s.v) }));
+  $('#brw-n').textContent = `${BRW.length}개`;
+  $('#b-load').disabled = false;
+  const sel = $('#brw-d');
+  sel.innerHTML = '<option value="-1">전체</option>' +
+    [...Array(10).keys()].map(d => `<option value="${d}">${d} (${BRW.filter(x=>x.digit===d).length}개)</option>`).join('');
+  drawBrowser();
+}
+function drawBrowser() {
+  const d = +$('#brw-d').value, host = $('#browser');
+  const list = d < 0 ? BRW : BRW.filter(x => x.digit === d);
+  if (!list.length) { host.innerHTML = '<p class="tiny">표본이 없습니다.</p>'; return; }
+  host.innerHTML = list.slice(0, 200).map(x =>
+    `<div class="sm" data-i="${x.i}"><span class="d">${x.digit}</span>
+      <canvas></canvas><button class="play" title="AI가 듣는 소리">▶</button></div>`).join('');
+  [...host.children].forEach(el => {
+    const it = BRW[+el.dataset.i];
+    const cv = el.querySelector('canvas'), n = it.v.length / Mic.BANDS, px = 5;
+    cv.width = n * px; cv.height = Mic.BANDS * px;
+    const c = cv.getContext('2d');
+    for (let t = 0; t < n; t++) for (let b = 0; b < Mic.BANDS; b++) {
+      const q = it.v[t * Mic.BANDS + b];
+      c.fillStyle = `rgb(${40 + q * 215},${32 + q * 130},${21 + q * 40})`;
+      c.fillRect(t * px, (Mic.BANDS - 1 - b) * px, px, px);
+    }
+    el.onclick = e => {
+      if (e.target.closest('.play')) return;
+      const nx = el.nextElementSibling;
+      if (nx && nx.classList.contains('smx')) { nx.remove(); return; }
+      host.querySelectorAll('.smx').forEach(x => x.remove());
+      const box = document.createElement('div');
+      box.className = 'smx';
+      box.innerHTML = `<p class="tiny" style="margin-bottom:6px">시간에 따른 봉우리 값 — 가장 센 대역의 세기</p><canvas></canvas>`;
+      el.after(box);
+      drawPeaks(box.querySelector('canvas'), Mic.peaks(it.v));
+    };
+    el.querySelector('.play').onclick = async function (e) {
+      e.stopPropagation();
+      document.querySelectorAll('.sm .play.on').forEach(p => { p.classList.remove('on'); p.textContent = '▶'; });
+      Mic.stopSound();
+      this.classList.add('on'); this.textContent = '■';
+      await Mic.sonify(it.v, 0.7);
+      this.classList.remove('on'); this.textContent = '▶';
+    };
+  });
+}
+function drawPeaks(cv, pk) {
+  const r = cv.getBoundingClientRect(), W = Math.max(220, r.width), H = 92;
+  cv.width = W * devicePixelRatio; cv.height = H * devicePixelRatio;
+  const c = cv.getContext('2d'); c.scale(devicePixelRatio, devicePixelRatio);
+  const P = { l: 30, r: 8, t: 8, b: 18 };
+  c.clearRect(0, 0, W, H);
+  c.font = '10px Pretendard, sans-serif'; c.fillStyle = 'rgba(42,32,21,.5)';
+  c.strokeStyle = 'rgba(42,32,21,.12)'; c.lineWidth = 1;
+  [0, .5, 1].forEach(q => { const y = P.t + (1 - q) * (H - P.t - P.b);
+    c.beginPath(); c.moveTo(P.l, y); c.lineTo(W - P.r, y); c.stroke();
+    c.fillText(q.toFixed(1), 6, y + 3); });
+  const X = i => P.l + i / (pk.length - 1) * (W - P.l - P.r);
+  const Y = v => P.t + (1 - v) * (H - P.t - P.b);
+  const g = c.createLinearGradient(0, P.t, 0, H - P.b);
+  g.addColorStop(0, 'rgba(221,122,30,.34)'); g.addColorStop(1, 'rgba(221,122,30,0)');
+  c.beginPath(); c.moveTo(X(0), H - P.b);
+  pk.forEach((v, i) => c.lineTo(X(i), Y(v)));
+  c.lineTo(X(pk.length - 1), H - P.b); c.closePath(); c.fillStyle = g; c.fill();
+  c.beginPath(); pk.forEach((v, i) => i ? c.lineTo(X(i), Y(v)) : c.moveTo(X(i), Y(v)));
+  c.strokeStyle = '#DD7A1E'; c.lineWidth = 2; c.stroke();
+  pk.forEach((v, i) => { c.beginPath(); c.arc(X(i), Y(v), 2.6, 0, 7); c.fillStyle = '#DD7A1E'; c.fill(); });
+  c.fillStyle = 'rgba(42,32,21,.5)';
+  c.fillText('시간 →', W - P.r - 36, H - 5);
+}
+$('#b-load').onclick = loadBrowser;
+$('#brw-d').onchange = drawBrowser;
+
+drawChart(); drawMLP(); });
 
 /* ---------- 학습 ---------- */
 async function fetchSamples() {
@@ -189,7 +284,10 @@ function drawMLP() {
   });
   [['W¹,b¹', 235], ['W²,b²', 460], ['W³,b³', 685]].forEach(([t, x]) =>
     s += `<text x="${x}" y="${H / 2 - 92}" font-size="12" text-anchor="middle" fill="#DD7A1E">${t}</text>`);
-  const el = $('#mlp'); el.setAttribute('viewBox', '0 0 900 ' + H); el.innerHTML = s;
+  ['#mlp', '#mlp2'].forEach(sel => {
+    const el = $(sel); if (!el) return;
+    el.setAttribute('viewBox', '0 0 900 ' + H); el.innerHTML = s;
+  });
 }
 const TR0shape = () => (TR.model ? TR.model.shape : NN.SHAPE);
 
@@ -232,6 +330,7 @@ $('#b-params').onclick = () => {
   if (on) drawParams();
 };
 /* ---------- 상세 ---------- */
+$('#b-detail2').onclick = () => $('#b-detail').click();
 $('#b-detail').onclick = () => {
   $('#detail').classList.add('on');
   const pr = $('#proof');
@@ -244,4 +343,83 @@ $('#b-detail').onclick = () => {
 $('#b-close').onclick = () => $('#detail').classList.remove('on');
 $('#detail').onclick = e => { if (e.target.id === 'detail') $('#detail').classList.remove('on'); };
 addEventListener('keydown', e => { if (e.key === 'Escape') $('#detail').classList.remove('on'); });
+
+/* ---------- 표본 살펴보기 ---------- */
+let BRW = [];
+async function loadBrowser() {
+  $('#b-load').disabled = true; $('#brw-n').textContent = '불러오는 중…';
+  if (!(await fetchSamples())) { $('#b-load').disabled = false; $('#brw-n').textContent = '불러오지 못했습니다'; return; }
+  BRW = TR.samples.map((s, i) => ({ i, digit: s.digit, v: Array.from(s.v) }));
+  $('#brw-n').textContent = `${BRW.length}개`;
+  $('#b-load').disabled = false;
+  const sel = $('#brw-d');
+  sel.innerHTML = '<option value="-1">전체</option>' +
+    [...Array(10).keys()].map(d => `<option value="${d}">${d} (${BRW.filter(x=>x.digit===d).length}개)</option>`).join('');
+  drawBrowser();
+}
+function drawBrowser() {
+  const d = +$('#brw-d').value, host = $('#browser');
+  const list = d < 0 ? BRW : BRW.filter(x => x.digit === d);
+  if (!list.length) { host.innerHTML = '<p class="tiny">표본이 없습니다.</p>'; return; }
+  host.innerHTML = list.slice(0, 200).map(x =>
+    `<div class="sm" data-i="${x.i}"><span class="d">${x.digit}</span>
+      <canvas></canvas><button class="play" title="AI가 듣는 소리">▶</button></div>`).join('');
+  [...host.children].forEach(el => {
+    const it = BRW[+el.dataset.i];
+    const cv = el.querySelector('canvas'), n = it.v.length / Mic.BANDS, px = 5;
+    cv.width = n * px; cv.height = Mic.BANDS * px;
+    const c = cv.getContext('2d');
+    for (let t = 0; t < n; t++) for (let b = 0; b < Mic.BANDS; b++) {
+      const q = it.v[t * Mic.BANDS + b];
+      c.fillStyle = `rgb(${40 + q * 215},${32 + q * 130},${21 + q * 40})`;
+      c.fillRect(t * px, (Mic.BANDS - 1 - b) * px, px, px);
+    }
+    el.onclick = e => {
+      if (e.target.closest('.play')) return;
+      const nx = el.nextElementSibling;
+      if (nx && nx.classList.contains('smx')) { nx.remove(); return; }
+      host.querySelectorAll('.smx').forEach(x => x.remove());
+      const box = document.createElement('div');
+      box.className = 'smx';
+      box.innerHTML = `<p class="tiny" style="margin-bottom:6px">시간에 따른 봉우리 값 — 가장 센 대역의 세기</p><canvas></canvas>`;
+      el.after(box);
+      drawPeaks(box.querySelector('canvas'), Mic.peaks(it.v));
+    };
+    el.querySelector('.play').onclick = async function (e) {
+      e.stopPropagation();
+      document.querySelectorAll('.sm .play.on').forEach(p => { p.classList.remove('on'); p.textContent = '▶'; });
+      Mic.stopSound();
+      this.classList.add('on'); this.textContent = '■';
+      await Mic.sonify(it.v, 0.7);
+      this.classList.remove('on'); this.textContent = '▶';
+    };
+  });
+}
+function drawPeaks(cv, pk) {
+  const r = cv.getBoundingClientRect(), W = Math.max(220, r.width), H = 92;
+  cv.width = W * devicePixelRatio; cv.height = H * devicePixelRatio;
+  const c = cv.getContext('2d'); c.scale(devicePixelRatio, devicePixelRatio);
+  const P = { l: 30, r: 8, t: 8, b: 18 };
+  c.clearRect(0, 0, W, H);
+  c.font = '10px Pretendard, sans-serif'; c.fillStyle = 'rgba(42,32,21,.5)';
+  c.strokeStyle = 'rgba(42,32,21,.12)'; c.lineWidth = 1;
+  [0, .5, 1].forEach(q => { const y = P.t + (1 - q) * (H - P.t - P.b);
+    c.beginPath(); c.moveTo(P.l, y); c.lineTo(W - P.r, y); c.stroke();
+    c.fillText(q.toFixed(1), 6, y + 3); });
+  const X = i => P.l + i / (pk.length - 1) * (W - P.l - P.r);
+  const Y = v => P.t + (1 - v) * (H - P.t - P.b);
+  const g = c.createLinearGradient(0, P.t, 0, H - P.b);
+  g.addColorStop(0, 'rgba(221,122,30,.34)'); g.addColorStop(1, 'rgba(221,122,30,0)');
+  c.beginPath(); c.moveTo(X(0), H - P.b);
+  pk.forEach((v, i) => c.lineTo(X(i), Y(v)));
+  c.lineTo(X(pk.length - 1), H - P.b); c.closePath(); c.fillStyle = g; c.fill();
+  c.beginPath(); pk.forEach((v, i) => i ? c.lineTo(X(i), Y(v)) : c.moveTo(X(i), Y(v)));
+  c.strokeStyle = '#DD7A1E'; c.lineWidth = 2; c.stroke();
+  pk.forEach((v, i) => { c.beginPath(); c.arc(X(i), Y(v), 2.6, 0, 7); c.fillStyle = '#DD7A1E'; c.fill(); });
+  c.fillStyle = 'rgba(42,32,21,.5)';
+  c.fillText('시간 →', W - P.r - 36, H - 5);
+}
+$('#b-load').onclick = loadBrowser;
+$('#brw-d').onchange = drawBrowser;
+
 drawChart(); drawMLP();

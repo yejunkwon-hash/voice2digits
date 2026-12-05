@@ -89,7 +89,7 @@
         if (!ctx) return res(noiseFloor);
         peak = Math.max(peak, frame().level);
         if (performance.now() - t0 < (ms || 900)) raf = requestAnimationFrame(loop);
-        else { noiseFloor = Math.max(0.010, Math.min(0.06, peak * 1.9)); res(noiseFloor); }
+        else { noiseFloor = Math.max(0.008, Math.min(0.045, peak * 1.8)); res(noiseFloor); }
       })();
     });
   }
@@ -156,8 +156,129 @@
     return v;
   }
 
+  /* 0~9 를 한 번에 받는다.
+     먼저 끝까지 녹음해 두고, 나중에 나눔 기준(문턱값·쉬는 길이)을 바꿔 가며
+     정확히 열 덩어리가 되는 조합을 찾는다. 한 번에 안 되면 말하는 사람이 아니라
+     기준이 문제인 경우가 많기 때문이다.                                     */
+  function segmentize(frames, onThr, offThr, gapN, minN) {
+    const segs = []; let cur = null, quiet = 0;
+    for (const f of frames) {
+      if (!cur) { if (f.level > onThr) { cur = [f.band]; quiet = 0; } }
+      else {
+        cur.push(f.band);
+        if (f.level > offThr) quiet = 0; else quiet++;
+        if (quiet >= gapN) {
+          if (cur.length - quiet >= minN) segs.push(cur.slice(0, cur.length - quiet));
+          cur = null; quiet = 0;
+        }
+      }
+    }
+    if (cur && cur.length >= minN) segs.push(cur);
+    return segs;
+  }
+  function bestSplit(frames, need, floorV) {
+    const tries = [];
+    for (const onM of [1.25, 1.5, 1.8, 2.2, 2.8, 3.6])
+      for (const gapMs of [160, 220, 280, 360, 460]) {
+        const gapN = Math.max(2, Math.round(gapMs / 16));
+        const segs = segmentize(frames, floorV * onM, floorV * Math.max(1.05, onM * 0.72), gapN, 6);
+        tries.push({ onM, gapMs, n: segs.length, segs });
+      }
+    const hit = tries.filter(t => t.n === need);
+    if (hit.length) return hit[Math.floor(hit.length / 2)];       // 가운데 기준을 고른다
+    tries.sort((x, y) => Math.abs(x.n - need) - Math.abs(y.n - need));
+    return tries[0];
+  }
+  function captureSequence(opt) {
+    const o = Object.assign({ need:10, onTick:null, tailMs:1700, maxMs:60000, startWaitMs:15000 }, opt);
+    return new Promise(resolve => {
+      const frames = [];
+      const on = noiseFloor * 1.8, off = noiseFloor * 1.2;
+      let started = false, lastLoud = 0, t0 = performance.now(), live = 0, inSeg = false, quiet = 0;
+      cancelFlag = false;
+      (function loop() {
+        if (!ctx) return resolve({ ok:false, reason:'closed', segs:[] });
+        if (cancelFlag) { cancelFlag = false; cancelAnimationFrame(raf);
+          return resolve({ ok:false, reason:'cancel', segs:[] }); }
+        const f = frame(), now = performance.now();
+        frames.push(f);
+        // 화면에 보여줄 대략의 진행 수
+        if (!inSeg) { if (f.level > on) { inSeg = true; quiet = 0; started = true; lastLoud = now; } }
+        else {
+          if (f.level > off) { quiet = 0; lastLoud = now; } else quiet++;
+          if (quiet > 16) { inSeg = false; live++; }
+        }
+        if (o.onTick) o.onTick(f.level, live, inSeg);
+
+        if (!started && now - t0 > o.startWaitMs) { cancelAnimationFrame(raf);
+          return resolve({ ok:false, reason:'timeout', segs:[] }); }
+        if (started && !inSeg && now - lastLoud > o.tailMs) {
+          cancelAnimationFrame(raf);
+          const best = bestSplit(frames, o.need, noiseFloor);
+          return resolve({ ok:true, segs: best.segs.map(toVector), tried: best });
+        }
+        if (now - t0 > o.maxMs) { cancelAnimationFrame(raf);
+          const best = bestSplit(frames, o.need, noiseFloor);
+          return resolve({ ok:true, segs: best.segs.map(toVector), tried: best }); }
+        raf = requestAnimationFrame(loop);
+      })();
+    });
+  }
+
+  /* 벡터의 시간별 봉우리 값 — 각 구간에서 가장 센 대역의 값 */
+  function peaks(v) {
+    const out = [];
+    for (let t = 0; t < FRAMES; t++) {
+      let m = 0;
+      for (let b = 0; b < BANDS; b++) m = Math.max(m, v[t * BANDS + b]);
+      out.push(m);
+    }
+    return out;
+  }
+
   function cancelCapture() { cancelFlag = true; }
-  root.Mic = { start, stop, isOn, frame, calibrate, floor, capture, cancelCapture, toVector,
-               FRAMES, BANDS, DIM };
+
+  /* 저장된 320개 숫자만으로 소리를 되살린다.
+     원본 목소리가 아니라 "AI가 받는 것"이다. 위상이 버려졌으므로 말소리로는 안 들리고,
+     대역별 세기의 시간 변화만 들린다.                                        */
+  let playCtx = null, playing = null;
+  function melCenters(sampleRate) {
+    const nyq = (sampleRate || 44100) / 2, hi = Math.min(FMAX, nyq - 1);
+    const m0 = hz2mel(FMIN), m1 = hz2mel(hi), out = [];
+    for (let b = 0; b < BANDS; b++) out.push(mel2hz(m0 + (m1 - m0) * (b + 1) / (BANDS + 1)));
+    return out;
+  }
+  function sonify(v, durSec) {
+    stopSound();
+    playCtx = playCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (playCtx.state === 'suspended') playCtx.resume();
+    const sr = playCtx.sampleRate, dur = durSec || 0.7, N = Math.floor(sr * dur);
+    const buf = playCtx.createBuffer(1, N, sr), ch = buf.getChannelData(0);
+    const cf = melCenters(sr);
+    const phase = new Float64Array(BANDS);
+    for (let i = 0; i < N; i++) {
+      const tt = i / N * (FRAMES - 1);
+      const t0 = Math.min(FRAMES - 1, Math.floor(tt)), t1 = Math.min(FRAMES - 1, t0 + 1), fr = tt - t0;
+      let acc = 0;
+      for (let b = 0; b < BANDS; b++) {
+        const a0 = v[t0 * BANDS + b], a1 = v[t1 * BANDS + b];
+        const amp = Math.max(0, (a0 + (a1 - a0) * fr) - 0.46) * 2.2;
+        if (amp <= 0) continue;
+        phase[b] += 2 * Math.PI * cf[b] / sr;
+        acc += Math.sin(phase[b]) * amp;
+      }
+      // 앞뒤 20ms 페이드로 '툭' 소리 방지
+      const fade = Math.min(1, i / (sr * 0.02), (N - i) / (sr * 0.02));
+      ch[i] = Math.max(-1, Math.min(1, acc / BANDS * 3)) * fade;
+    }
+    const srcN = playCtx.createBufferSource(), g = playCtx.createGain();
+    srcN.buffer = buf; g.gain.value = 0.9;
+    srcN.connect(g); g.connect(playCtx.destination);
+    srcN.start(); playing = srcN;
+    return new Promise(r => { srcN.onended = () => { playing = null; r(); }; });
+  }
+  function stopSound() { if (playing) { try { playing.stop(); } catch {} playing = null; } }
+  root.Mic = { start, stop, isOn, frame, calibrate, floor, capture, captureSequence, cancelCapture,
+               toVector, peaks, sonify, stopSound, FRAMES, BANDS, DIM };
   root.DIM = DIM;
 })(window);

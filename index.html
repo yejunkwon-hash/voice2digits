@@ -7,6 +7,7 @@
 <script defer src="vendor/katex.min.js"></script>
 <link rel="stylesheet" href="style.css">
 </head><body>
+<button id="b-admin" title="관리자">관리자</button>
 <div id="app">
 
 <!-- ================= 홈 ================= -->
@@ -49,24 +50,49 @@
       <div class="row" style="margin-top:18px">
         <div class="beads" id="beads"></div>
       </div>
-      <div class="row" style="margin-top:18px">
-        <label class="fld" style="color:#FFF8EC">반복 횟수
-          <input type="number" id="reps" min="4" max="10" value="4"></label>
-        <label class="fld" style="color:#FFF8EC">이름(선택)
-          <input type="text" id="who" maxlength="12" placeholder="예: 지호"></label>
+      <div class="row" style="margin-top:20px;gap:24px;align-items:center">
+        <div class="dialwrap">
+          <div class="tiny" style="color:#FFF8EC;margin-bottom:6px">반복 횟수</div>
+          <div class="dial" id="dial" tabindex="0" role="slider"
+               aria-valuemin="1" aria-valuemax="5" aria-valuenow="3" aria-label="반복 횟수">
+            <svg viewBox="0 0 132 132">
+              <circle cx="66" cy="66" r="52" class="dtrack"/>
+              <g id="dticks"></g>
+              <g id="dptr"><line x1="66" y1="66" x2="66" y2="26" class="dline"/>
+                <circle cx="66" cy="26" r="6" class="ddot"/></g>
+              <circle cx="66" cy="66" r="31" class="dhub"/>
+            </svg>
+            <div class="dval" id="dval">3</div>
+          </div>
+        </div>
+        <div style="flex:1;min-width:150px">
+          <label class="fld" style="color:#FFF8EC">이름 <span style="color:#FFD9A8">*</span>
+            <input type="text" id="who" maxlength="12" placeholder="예: 지호" required
+                   style="width:100%;max-width:200px"></label>
+          <p class="tiny" id="boxnow" style="color:#FFF8EC;margin-top:12px">모음을 확인하는 중…</p>
+        </div>
       </div>
       <div class="row" style="margin-top:18px">
         <button class="btn btn-g btn-s" id="b-start">녹음 시작</button>
-        <button class="btn btn-g btn-s" id="b-skip" disabled>이번 것 다시</button>
+        <button class="btn btn-g btn-s" id="b-skip" disabled>이번 회차 다시</button>
         <button class="btn btn-g btn-s" id="b-stop" disabled>녹음 마치기</button>
       </div>
       <p class="tiny" id="rec-msg" style="margin-top:12px">&nbsp;</p>
+      <div class="panel" style="margin-top:14px">
+        <p class="tiny" style="line-height:1.6">
+          <b>0부터 9까지 한 번에 이어서 말합니다.</b> 숫자 사이를 한 박자씩 또렷하게 쉬어 주세요.
+          쉬는 구간으로 열 개를 끊어 냅니다. 열 개로 안 끊기면 다시 하게 됩니다.<br><br>
+          <b>녹음한 소리는 서버에 저장되지 않습니다.</b> 브라우저에서 바로
+          <b>시간대별 주파수 대역 세기</b> 320개의 숫자로 바꾸고 원본은 버립니다.
+          서버에 남는 것은 0~1 사이의 수 320개와 어떤 숫자였는지뿐이라, 이 값으로 목소리를 되돌릴 수 없습니다.
+        </p>
+      </div>
     </div>
 
     <div class="board">
       <div class="row" style="margin-bottom:10px">
         <h3>저장된 벡터 <span class="num" id="cnt">0</span>개</h3>
-        <span class="tiny sp">타일을 누르면 그 발음만 다시 녹음합니다</span>
+        <span class="tiny sp">타일을 누르면 그 발음만 따로 다시 녹음합니다</span>
       </div>
       <div class="tiles" id="tiles"></div>
       <div class="row" style="margin-top:16px">
@@ -89,7 +115,12 @@
     <div class="board">
       <div class="row" style="margin-bottom:10px">
         <h3>학습 자료</h3>
-        <button class="btn btn-ln btn-s sp" id="b-all">전체 선택</button>
+        <label class="tiny row sp" style="gap:6px">모음
+          <select id="boxsel" style="font:inherit;font-size:13px;padding:5px 8px;border-radius:9px;border:1px solid rgba(42,32,21,.2)">
+            <option value="">전체</option></select></label>
+      </div>
+      <div class="row" style="margin-bottom:10px">
+        <button class="btn btn-ln btn-s" id="b-all">전체 선택</button>
         <button class="btn btn-ln btn-s" id="b-none">전체 해제</button>
       </div>
       <div id="dslist" style="max-height:300px;overflow:auto"></div>
@@ -123,6 +154,27 @@
         <div class="kv"><span>학습 자료 정확도</span><span class="num" id="m-acc">—</span></div>
         <div class="kv"><span>표본 수</span><span class="num" id="m-n">—</span></div>
       </div>
+      <div class="panel lite" style="margin-top:12px">
+        <div class="row"><h3>이 모델의 구조</h3>
+          <button class="btn btn-ln btn-s sp" id="b-detail2">유도 과정 보기</button></div>
+        <div class="scrollx" style="margin-top:6px"><svg id="mlp2" viewBox="0 0 900 260"></svg></div>
+        <div class="scrollhint">그림을 옆으로 밀어서 보세요 →</div>
+      </div>
+
+      <div class="panel lite" style="margin-top:12px">
+        <div class="row"><h3>표본 살펴보기</h3>
+          <span class="tiny sp" id="brw-n">자료를 고르고 불러오세요</span></div>
+        <div class="row" style="margin-top:8px">
+          <button class="btn btn-ln btn-s" id="b-load">표본 불러오기</button>
+          <label class="tiny row" style="gap:6px">숫자
+            <select id="brw-d" style="font:inherit;font-size:13px;padding:5px 8px;border-radius:9px;border:1px solid rgba(42,32,21,.2)">
+              <option value="-1">전체</option>
+            </select></label>
+        </div>
+        <div id="browser" style="max-height:290px;overflow:auto;margin-top:10px"></div>
+        <p class="tiny" style="margin-top:8px">▶ 를 누르면 <b>AI가 받는 소리</b>가 들립니다. 저장된 320개 숫자만으로 되살린 것이라 목소리는 들리지 않고, 소리의 윤곽만 들립니다.</p>
+      </div>
+
       <div class="panel lite" style="margin-top:12px">
         <div class="row"><h3>다 됐으면</h3>
           <button class="btn btn-w btn-s sp" id="b-use" disabled>이 모델로 분류하기 →</button></div>
@@ -168,6 +220,38 @@
 </section>
 </div>
 
+<!-- ================= 관리자 ================= -->
+<div id="adm"><div class="sheet" style="max-width:760px">
+  <div class="row shead"><h2>관리자</h2>
+    <button class="btn btn-ln btn-s sp" id="adm-close">닫기</button></div>
+  <div id="adm-lock">
+    <p class="tiny" style="margin:10px 0 14px">비밀번호를 입력하세요.</p>
+    <div class="row">
+      <input type="password" id="adm-pw" placeholder="비밀번호"
+        style="font:inherit;font-size:16px;padding:11px 14px;border-radius:12px;border:1px solid rgba(42,32,21,.22);flex:1;max-width:260px">
+      <button class="btn btn-w btn-s" id="adm-go">들어가기</button>
+    </div>
+    <p class="tiny" id="adm-msg" style="margin-top:10px;min-height:18px"></p>
+  </div>
+  <div id="adm-body" style="display:none">
+    <h3 style="margin:14px 0 8px">녹음 모음</h3>
+    <p class="tiny" style="margin-bottom:10px">켜져 있는 모음으로 앞으로의 녹음이 들어갑니다.</p>
+    <div id="box-list"></div>
+    <div class="row" style="margin-top:10px">
+      <input type="text" id="box-name" maxlength="30" placeholder="예: 우리반"
+        style="font:inherit;font-size:15px;padding:10px 13px;border-radius:11px;border:1px solid rgba(42,32,21,.22);flex:1;max-width:220px">
+      <button class="btn btn-w btn-s" id="box-add">모음 추가</button>
+    </div>
+    <h3 style="margin:26px 0 8px">보낸 자료</h3>
+    <p class="tiny" style="margin-bottom:12px">지우면 되돌릴 수 없습니다.</p>
+    <div id="adm-list"></div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn btn-ln btn-s" id="adm-reload">새로고침</button>
+      <button class="btn btn-ln btn-s" id="adm-out">잠그기</button>
+    </div>
+  </div>
+</div></div>
+
 <!-- ================= 상세 ================= -->
 <div id="detail"><div class="sheet">
   <div class="row shead"><h2>구조와 유도</h2>
@@ -191,4 +275,5 @@
 <script src="js/app.js"></script>
 <script src="js/train.js"></script>
 <script src="js/test.js"></script>
+<script src="js/admin.js"></script>
 </body></html>

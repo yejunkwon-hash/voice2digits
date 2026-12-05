@@ -5,6 +5,7 @@ const Store = (() => {
   const KEY = window.SUPABASE_KEY || '';
   const useSb = !!(URL && KEY);
   const REST = URL + '/rest/v1/datasets';
+  const BOX  = URL + '/rest/v1/boxes';
   // 예전 anon 키(eyJ… 형태의 JWT)만 Authorization 에 싣는다.
   // 새 publishable 키(sb_publishable_…)는 apikey 헤더만 받고, Bearer 로 보내면 거부당한다.
   const H = { apikey: KEY, 'Content-Type': 'application/json' };
@@ -21,23 +22,23 @@ const Store = (() => {
   /* 목록: id, no, name, createdAt, count, perDigit */
   async function list() {
     if (!useSb) return jget('/api/datasets');
-    const rows = await jget(`${REST}?select=id,no,name,created_at,samples&order=no.asc`, { headers: H });
+    const rows = await jget(`${REST}?select=id,no,name,created_at,box_id,samples&order=no.asc`, { headers: H });
     return rows.map(r => ({
-      id: r.id, no: r.no, name: r.name || '', createdAt: r.created_at,
+      id: r.id, no: r.no, name: r.name || '', createdAt: r.created_at, boxId: r.box_id || null,
       count: r.samples.length,
       perDigit: r.samples.reduce((a, s) => (a[s.digit] = (a[s.digit] || 0) + 1, a), {})
     }));
   }
 
   /* 저장. { no, count } 를 돌려준다 */
-  async function save(name, samples) {
+  async function save(name, samples, boxId) {
     if (!useSb) return jget('/api/datasets', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, samples })
+      body: JSON.stringify({ name, samples, boxId })
     });
     const d = await jget(REST, {
       method: 'POST', headers: { ...H, Prefer: 'return=representation' },
-      body: JSON.stringify([{ name: String(name || '').slice(0, 40), samples }])
+      body: JSON.stringify([{ name: String(name || '').slice(0, 40), box_id: boxId || null, samples }])
     });
     const row = Array.isArray(d) ? d[0] : d;
     return { no: row.no, count: samples.length };
@@ -58,6 +59,40 @@ const Store = (() => {
     return out;
   }
 
+  async function remove(id) {
+    if (!useSb) return jget('/api/datasets/' + encodeURIComponent(id), { method: 'DELETE' });
+    await jget(`${REST}?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE', headers: H });
+    return { ok: true };
+  }
+  /* ---------- 모음(녹음 파일) ---------- */
+  async function boxes() {
+    if (!useSb) return jget('/api/boxes');
+    const r = await jget(`${BOX}?select=*&order=created_at.asc`, { headers: H });
+    return r.map(x => ({ id: x.id, name: x.name, createdAt: x.created_at, active: !!x.active }));
+  }
+  async function boxAdd(name) {
+    name = String(name || '').trim().slice(0, 30);
+    if (!name) throw new Error('이름이 필요합니다');
+    if (!useSb) return jget('/api/boxes', { method: 'POST',
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
+    const had = (await boxes()).length;
+    const d = await jget(BOX, { method: 'POST', headers: { ...H, Prefer: 'return=representation' },
+      body: JSON.stringify([{ name, active: had === 0 }]) });
+    return Array.isArray(d) ? d[0] : d;
+  }
+  async function boxActivate(id) {
+    if (!useSb) return jget('/api/boxes/' + encodeURIComponent(id), { method: 'PATCH' });
+    await jget(`${BOX}?active=eq.true`, { method: 'PATCH', headers: H, body: JSON.stringify({ active: false }) });
+    await jget(`${BOX}?id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', headers: H, body: JSON.stringify({ active: true }) });
+    return { ok: true };
+  }
+  async function boxRemove(id) {
+    if (!useSb) return jget('/api/boxes/' + encodeURIComponent(id), { method: 'DELETE' });
+    await jget(`${BOX}?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE', headers: H });
+    const rest = await boxes();
+    if (rest.length && !rest.some(b => b.active)) await boxActivate(rest[0].id);
+    return { ok: true };
+  }
   const where = () => useSb ? 'Supabase' : '이 서버';
-  return { list, save, samples, useSb, where };
+  return { list, save, samples, remove, boxes, boxAdd, boxActivate, boxRemove, useSb, where };
 })();

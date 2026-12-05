@@ -63,8 +63,11 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 .row{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 .sp{margin-left:auto}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.grid2>*{min-width:0}
 @media(max-width:860px){.grid2{grid-template-columns:1fr}}
 .pad{padding:32px}
+
+.panel,.board,.sheet{min-width:0}
 .panel{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.3);
   border-radius:var(--r2);padding:16px 18px;backdrop-filter:blur(8px)}
 .panel.lite{background:rgba(255,255,255,.62);border-color:rgba(255,255,255,.8);color:var(--ink)}
@@ -108,8 +111,11 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 .tile .d{font-weight:700;font-size:15px;opacity:1}
 
 /* ---------- 학습 ---------- */
-.ds{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;
-  background:rgba(255,255,255,.6);margin-bottom:8px;border:1px solid rgba(255,255,255,.85)}
+.ds{display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;padding:11px 14px;
+  border-radius:14px;background:rgba(255,255,255,.6);margin-bottom:8px;
+  border:1px solid rgba(255,255,255,.85)}
+.ds>.nm{flex:1;min-width:64px}
+.ds>.dt{flex-basis:100%;order:9}
 .ds input{width:17px;height:17px;accent-color:var(--orange)}
 .chart{width:100%;height:270px;border-radius:var(--r2);background:rgba(255,255,255,.72);
   border:1px solid rgba(255,255,255,.9)}
@@ -148,11 +154,13 @@ label.fld input{font:inherit;font-size:15px;padding:9px 12px;border-radius:11px;
 .board>h3:first-child{margin-bottom:10px}
 
 /* 가로 스크롤이 필요한 넓은 그림 */
-.scrollx{overflow-x:auto;-webkit-overflow-scrolling:touch;position:relative}
+.scrollx{overflow-x:auto;-webkit-overflow-scrolling:touch;position:relative;max-width:100%}
 .scrollx::-webkit-scrollbar{height:6px}
 .scrollx::-webkit-scrollbar-thumb{background:rgba(42,32,21,.22);border-radius:3px}
 .scrollhint{display:none;font-size:11.5px;opacity:.6;text-align:right;margin-top:-2px}
 @media(max-width:720px){.scrollhint{display:block}}
+#mlp2{min-width:620px}
+.panel.lite .scrollhint{display:block}
 .scrollx>svg{min-width:720px}
 .shead{position:sticky;top:-34px;background:var(--cream);z-index:3;padding:8px 0 10px;margin:-8px 0 0}
 .proof .eq{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px}
@@ -244,3 +252,56 @@ label.fld input{font:inherit;font-size:15px;padding:9px 12px;border-radius:11px;
 .pick button:hover{background:rgba(42,32,21,.07)}
 .ok{color:#1E7A4A;font-weight:600}.ng{color:#A33232;font-weight:600}
 @media(max-width:720px){.micbtn{width:140px;height:140px;font-size:18px}.guess{font-size:92px}}
+
+/* 관리자 */
+#b-admin{position:fixed;top:14px;right:16px;z-index:30;font-size:12.5px;padding:7px 13px;
+  border-radius:999px;background:rgba(255,255,255,.72);border:1px solid rgba(42,32,21,.16);
+  color:rgba(42,32,21,.66);backdrop-filter:blur(8px)}
+#b-admin:hover{background:#fff;color:var(--ink)}
+#adm{display:none;position:fixed;inset:0;z-index:50;background:rgba(40,26,12,.52);
+  backdrop-filter:blur(5px);overflow:auto;padding:26px}
+#adm.on{display:block}
+.admrow{display:flex;gap:12px;align-items:center;padding:11px 13px;border-radius:13px;
+  background:#fff;border:1px solid rgba(42,32,21,.1);margin-bottom:7px;flex-wrap:wrap}
+.admrow .del{background:#A33232;color:#fff;border-radius:9px;padding:7px 13px;font-size:13px}
+.admrow .del:hover{filter:brightness(1.1)}
+/* 표본 살펴보기 */
+.sm{display:flex;gap:10px;align-items:center;padding:7px 9px;border-radius:11px;
+  background:#fff;border:1px solid rgba(42,32,21,.09);margin-bottom:6px}
+.sm .d{font-size:21px;font-weight:700;width:26px;text-align:center}
+.sm canvas{height:34px;flex:1;min-width:90px;border-radius:6px;image-rendering:pixelated}
+.sm .play{width:34px;height:34px;border-radius:50%;background:var(--orange);color:#fff;
+  font-size:13px;flex:0 0 auto}
+.sm .play:hover{filter:brightness(1.08)}
+.sm .play.on{background:var(--ink)}
+@media(max-width:720px){#b-admin{top:10px;right:10px;padding:6px 11px;font-size:11.5px}
+  #adm{padding:0}#adm .sheet{border-radius:0;min-height:100vh;padding:18px 15px 40px}}
+
+/* 반복 횟수 다이얼 */
+.dialwrap{text-align:center}
+.dial{position:relative;width:118px;height:118px;cursor:grab;outline:none;touch-action:none;
+  user-select:none;-webkit-user-select:none}
+.dial:active{cursor:grabbing}
+.dial svg{width:100%;height:100%;display:block}
+.dial .dtrack{fill:rgba(255,255,255,.14);stroke:rgba(255,255,255,.34);stroke-width:1.5}
+.dial .dhub{fill:rgba(255,255,255,.95)}
+.dial .dline{stroke:#DD7A1E;stroke-width:5;stroke-linecap:round}
+.dial .ddot{fill:#DD7A1E}
+.dial .dtick{fill:rgba(255,255,255,.5);font-size:12px;text-anchor:middle;font-family:inherit;
+  transition:fill .2s, font-weight .2s}
+.dial .dtick.on{fill:#FFF8EC;font-weight:700}
+.dial #dptr{transform-origin:66px 66px;transition:transform .32s cubic-bezier(.34,1.42,.5,1)}
+.dial:focus-visible .dtrack{stroke:#fff;stroke-width:2.5}
+.dial .dval{position:absolute;inset:0;display:grid;place-items:center;font-size:30px;
+  font-weight:700;color:#2A2015;pointer-events:none}
+/* 표본 펼치기 */
+.sm{cursor:pointer}
+.smx{background:#fff;border:1px solid rgba(42,32,21,.09);border-top:0;
+  border-radius:0 0 11px 11px;margin:-7px 0 7px;padding:10px 12px 12px}
+.smx canvas{width:100%;height:92px;display:block}
+.boxrow{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;
+  background:#fff;border:1px solid rgba(42,32,21,.1);margin-bottom:6px;flex-wrap:wrap}
+.boxrow.on{border-color:var(--orange);background:rgba(221,122,30,.07)}
+.boxrow .tag{font-size:11.5px;padding:3px 9px;border-radius:999px;background:var(--orange);color:#fff}
+.boxrow button{font-size:13px;padding:6px 12px;border-radius:9px;border:1px solid rgba(42,32,21,.2)}
+.boxrow button:hover{background:rgba(42,32,21,.06)}
