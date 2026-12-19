@@ -329,3 +329,14 @@ label.fld input{font:inherit;font-size:15px;padding:9px 12px;border-radius:11px;
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(max-width:720px){.msg .mtitle{font-size:23px}.msg .msub{font-size:15px}
   .msg .mcount b{font-size:38px}}
+
+/* 계산할 곳 — 두 칸 선택 */
+.seg{display:inline-flex;border:1px solid rgba(42,32,21,.22);border-radius:999px;padding:3px;background:rgba(255,255,255,.6)}
+.seg label{position:relative;cursor:pointer}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg span{display:block;padding:6px 14px;border-radius:999px;font-size:13.5px;font-weight:600;color:rgba(42,32,21,.7)}
+.seg input:checked+span{background:var(--orange);color:#fff}
+.seg input:focus-visible+span{outline:2px solid var(--orange);outline-offset:2px}
+.seg input:disabled+span{opacity:.45;cursor:not-allowed}
+/* 모델 파일 끌어 놓기 */
+.drop.over{outline:2px dashed var(--orange);outline-offset:-4px;background:rgba(255,236,214,.85)}

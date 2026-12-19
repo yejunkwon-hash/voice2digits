@@ -2,27 +2,10 @@
 <html lang="ko"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>목소리로 숫자 배우기</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%20320%22%3E%3Crect%20x%3D%2210%22%20y%3D%2210%22%20width%3D%22300%22%20height%3D%22300%22%20rx%3D%2276%22%20fill%3D%22%23DD7A1E%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23FFF8EC%22%20stroke-width%3D%2215%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M128%2092%20a30%2030%200%200%201%2060%200%20v58%20a30%2030%200%200%201%20-60%200%20z%22%2F%3E%3Cpath%20d%3D%22M98%20142%20a60%2060%200%200%200%20120%200%22%2F%3E%3Cpath%20d%3D%22M158%20202%20v34%22%2F%3E%3Cpath%20d%3D%22M128%20236%20h60%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M70%2072%20l10%20-30%20l10%2030%20l30%2010%20l-30%2010%20l-10%2030%20l-10%20-30%20l-30%20-10%20z%22%20fill%3D%22%23FBF0DB%22%2F%3E%3C%2Fsvg%3E">
 <link rel="stylesheet" href="vendor/pretendard/pretendard.css">
 <link rel="stylesheet" href="vendor/katex.min.css">
 <script defer src="vendor/katex.min.js"></script>
 <link rel="stylesheet" href="style.css">
-<style>
-/* ---------- 첫 화면 워드마크 ---------- */
-@font-face{font-family:V2;font-weight:400;font-style:normal;font-display:swap;
-  src:url(data:font/woff2;base64,d09GMgABAAAAAALsAA8AAAAABhAAAAKTAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGyAcKgZgP1NUQVReADQRCAqBFIEiATYCJAMICwYABCAFhQQHIAwHGxIFERWcbwh+JNhOo6O+kS5Kp02ydO998A/6x3tuki+hHSFhgjZJWzf5BcDS2pBUFnFJ0FTyyc5ebIf59Kfyt2jA8yhbLMhz+ATNBXwsoAhGaHXoAi5wzytUIC+wVL35ywvRSTK5O+7PIyCQZFJRnXpN2uCPA/A8AABjkUs+ZlnokJ5jhhEPE047100r8AGfaHcYWHcuMSepaPJRSrE6cExhOmepSEX/63/fst7WpgMCsBt8XgLpWITwxwLRWKAYM3zE6ElyML7/gDGyaOCYnkMUhcGXSDIRgIIJAizCyEcrwJwELAajaAAEgAEXT412pBNHlFb0PJZ5dwTg6BWFmVwHBwioANQBuhlAFYLU/8kLzXz8OHDRw4dtA2eeuRG0+No5Zpy9Oku3H6c+fvKkU48e2Q/Vz6gyJkJBpsWsK3snj56esnRw0z3zurYbvLN76yMBk3ISKm3KSO2UkZXvvywrq1VqzaKA2b2u3xy9dumFQX3292mcPala36Zt51aLS16X1wgABBg12NuxaeXuYVW++Vu/uwAvroQvA3i3vmpf7/vvk98+v5/4YgAQFBP7fYCov4dnEPxK4w7zyDWmBQIMc/CjLw4BAABgERDCLixyAcBJuEGkcxKGUF7CUoOPcJSrED4kqhPjS7HG8GQJ1g444rUfPoTyEsH46yKiCNbN56IJ1FNq40nSX261IRj09v8Jd4OwTmQSWzgkksE5TxwKgpUnk+QF1AxRWiy6XW3JeN4RSdS1scSCci/I8hDb9EuxG2daPdz39vspXVH7kOWDTq83XlpqLI1MMWWgTfVch2AkT0zDs78diNGce/HCgrwTWLKCQR54FH+0SDYEqKB3TfhjLK4CeFsYqOpReXMPu6UAAA==) format('woff2')}
-#s-home .brand{font-weight:300;font-size:46px;letter-spacing:.22em;white-space:nowrap;
-  display:inline-flex;align-items:baseline;justify-content:center;color:#FFF8EC;
-  animation:v2din .8s cubic-bezier(.2,.9,.3,1) both}
-#s-home .brand .two{font-family:V2,serif;font-weight:400;font-size:1.52em;line-height:0;
-  letter-spacing:0;margin:0 .20em;color:#fff}
-@keyframes v2din{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){#s-home .brand{animation:none}}
-@media(max-width:860px){#s-home .brand{font-size:34px;letter-spacing:.16em}}
-@media(max-width:520px){#s-home .brand{font-size:26px;letter-spacing:.11em}}
-@media(max-width:380px){#s-home .brand{font-size:22px;letter-spacing:.07em}}
-</style>
-
 </head><body>
 <button id="b-admin" title="관리자">관리자</button>
 <div id="app">
@@ -31,14 +14,14 @@
 <section class="screen on" id="s-home">
   <div class="glass on-glass">
     <div class="hero">
-      <div class="brand">VOICE<span class="two">2</span>DIGITS</div>
+      <div class="brand">VOICE<br>DIGITS</div>
       <p class="sub" style="max-width:540px;margin-top:14px">
         우리 목소리를 모아서, 0부터 9까지를 알아듣는 신경망을 직접 학습시킵니다.</p>
       <p class="tiny" id="home-stat">서버 자료를 불러오는 중…</p>
       <div class="big-choice">
         <button class="choice" onclick="go('rec')">
           <div class="t">녹음하기</div>
-          <div class="tiny">0부터 9까지(영·일·이·삼·사·오·육·칠·팔·구) 네 번씩 발음하면, 소리가 320개의 숫자로 바뀌어 저장됩니다.</div>
+          <div class="tiny">0부터 9까지 네 번씩 발음하면, 소리가 320개의 숫자로 바뀌어 저장됩니다.</div>
         </button>
         <button class="choice" onclick="go('train')">
           <div class="t">AI 학습</div>
@@ -105,13 +88,10 @@
       <div class="panel" style="margin-top:14px">
         <p class="tiny" style="line-height:1.6">
           <b>0부터 9까지 한 번에 이어서 말합니다.</b> 숫자 사이를 한 박자씩 또렷하게 쉬어 주세요.
-          쉬는 구간으로 열 개를 끊어 냅니다. 열 개로 안 끊기면 다시 하게 됩니다.<br>
-          <b style="color:#8A5A28">읽는 법은 “영 · 일 · 이 · 삼 · 사 · 오 · 육 · 칠 · 팔 · 구”입니다.</b>
-          ‘하나, 둘, 셋’이나 0을 ‘공’으로 읽으면 같은 숫자인데 다른 소리로 모이게 되어
-          학습이 망가집니다.<br><br>
+          쉬는 구간으로 열 개를 끊어 냅니다. 열 개로 안 끊기면 다시 하게 됩니다.<br><br>
           <b>녹음한 소리는 서버에 저장되지 않습니다.</b> 브라우저에서 바로
           <b>시간대별 주파수 대역 세기</b> 320개의 숫자로 바꾸고 원본은 버립니다.
-          서버에 남는 것은 0~1 사이의 수 320개와 어떤 숫자였는지뿐이라, 이 값으로 목소리를 되돌릴 수 없습니다. <b>이름도 첫 글자만 남기고 가려서</b> 올라갑니다.
+          서버에 남는 것은 0~1 사이의 수 320개와 어떤 숫자였는지뿐이라, 이 값으로 목소리를 되돌릴 수 없습니다. <b>이름도 가운데를 가려서</b> 올라갑니다.
         </p>
       </div>
     </div>
@@ -154,8 +134,8 @@
       <p class="tiny" id="dssum" style="margin-top:8px"></p>
       <div class="row" style="margin-top:16px;align-items:flex-end">
         <label class="fld">학습 횟수
-          <input type="number" id="ep" value="1000" step="50" min="10"></label>
-        <span class="tiny" style="flex:1;min-width:190px">전체 자료를 몇 번 반복해 볼지입니다. 한 번 도는 것을 1회라고 셉니다. 1000이면 대체로 충분하고, 손실이 더 안 내려가면 거기서 멈추세요.</span>
+          <input type="number" id="ep" value="400" step="50" min="10"></label>
+        <span class="tiny" style="flex:1;min-width:190px">전체 자료를 몇 번 반복해 볼지입니다. 한 번 도는 것을 1회라고 셉니다. 400이면 충분하고, 손실이 더 안 내려가면 거기서 멈추세요.</span>
       </div>
       <p class="tiny" id="autonote" style="margin-top:10px">학습률과 처음 가중치는 자료를 보고 자동으로 정합니다.</p>
       <div id="prog" style="display:none;margin-top:14px">
@@ -169,6 +149,26 @@
         <button class="btn btn-ln btn-s" id="b-cont" disabled>이어서 학습</button>
         <button class="btn btn-ln btn-s" id="b-pause" disabled>멈춤</button>
         <button class="btn btn-ln btn-s" id="b-detail">상세 보기</button>
+      </div>
+
+      <div class="panel lite" style="margin-top:18px">
+        <div class="row"><h3>계산할 곳</h3>
+          <div class="seg sp" role="radiogroup" aria-label="계산할 곳">
+            <label><input type="radio" name="eng" value="local" checked><span>이 기기</span></label>
+            <label><input type="radio" name="eng" value="server"><span>서버</span></label>
+          </div></div>
+        <p class="tiny" id="eng-desc" style="margin-top:8px">엔진을 준비하는 중…</p>
+      </div>
+
+      <div class="panel lite drop" id="mf-panel" style="margin-top:12px">
+        <div class="row"><h3>모델 파일</h3>
+          <span class="tiny sp" id="mf-src"></span></div>
+        <div class="row" style="margin-top:8px">
+          <button class="btn btn-ln btn-s" id="b-import">불러오기</button>
+          <button class="btn btn-ln btn-s" id="b-export" disabled>내보내기</button>
+          <input type="file" id="mf-file" accept=".json,application/json" hidden>
+        </div>
+        <p class="tiny" id="mf-note" style="margin-top:8px">학습한 가중치를 <b>.json</b> 파일로 내보내고, 다시 불러와 그대로 분류하거나 이어서 학습할 수 있습니다. 파일을 여기로 끌어 놓아도 됩니다.</p>
       </div>
     </div>
     <div class="board">
@@ -297,11 +297,13 @@
 <script src="config.js"></script>
 <script src="js/store.js"></script>
 <script src="js/nn.js"></script>
+<script src="js/kernel-wasm.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/modelfile.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/math.js"></script>
 <script src="js/app.js"></script>
 <script src="js/train.js"></script>
 <script src="js/test.js"></script>
 <script src="js/admin.js"></script>
-<script src="js/sendgate.js"></script>
 </body></html>

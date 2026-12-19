@@ -3,18 +3,31 @@
 const TE = { log: [], busy: false, loop: false, stopReq: false };
 
 function enterTest() {
-  const has = !!TR.model;
+  const has = !!TR.model && !TR.running;
   $('#nomodel').style.display = has ? 'none' : 'block';
   $('#haz').style.display     = has ? 'block' : 'none';
-  if (!has) return;
-  const e = TR.lastEval || NN.evaluate(TR.model, TR.samples);
+  if (!has) {
+    $('#nomodel').querySelector('h3').textContent =
+      TR.running ? '아직 학습이 끝나지 않았습니다' : '아직 학습한 모델이 없습니다';
+    $('#nomodel').querySelector('p').textContent =
+      TR.running ? '학습이 끝나야 그 가중치로 판정할 수 있습니다. 진척도를 확인해 주세요.'
+                 : '학습 화면에서 자료를 고르고 한 번 돌린 뒤에 돌아와 주세요.';
+    return;
+  }
+  // 파일에서 불러온 모델은 파일에 적힌 학습 기록을 보여 준다
+  const st = TR.stats || {};
+  const e = TR.lastEval || (TR.samples.length ? NN.evaluate(TR.model, TR.samples) : null);
   const sh = TR.model.shape.join(' → ');
+  const ff = st.fromFile ? ' <span class="tiny">(파일 기록)</span>' : '';
+  const n = st.samples != null ? st.samples : TR.samples.length;
+  const src = TR.source && TR.source.kind === 'file'
+    ? `<span><span class="tiny">모델</span><br><b>파일 ${esc(TR.source.name)}</b></span>` : '';
   $('#mstat').innerHTML =
     `<span><span class="tiny">멈춘 지점</span><br><b class="num">에폭 ${TR.stoppedAt || TR.hist.length}</b></span>
-     <span><span class="tiny">평균 손실</span><br><b class="num">${e.loss.toFixed(5)}</b></span>
-     <span><span class="tiny">학습 자료 정확도</span><br><b class="num">${(e.acc*100).toFixed(1)}%</b></span>
-     <span><span class="tiny">학습 표본</span><br><b class="num">${TR.samples.length}개</b></span>
-     <span><span class="tiny">구조</span><br><b class="num">${sh}</b></span>`;
+     <span><span class="tiny">평균 손실</span><br><b class="num">${e ? e.loss.toFixed(5) : '—'}</b>${e ? ff : ''}</span>
+     <span><span class="tiny">학습 자료 정확도</span><br><b class="num">${e ? (e.acc*100).toFixed(1) + '%' : '—'}</b>${e ? ff : ''}</span>
+     <span><span class="tiny">학습 표본</span><br><b class="num">${n ? n + '개' : '—'}</b></span>
+     <span><span class="tiny">구조</span><br><b class="num">${sh}</b></span>${src}`;
   renderLog();
 }
 function bars(p, best) {

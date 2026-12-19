@@ -15,6 +15,7 @@ function go(name) {
   if (name === 'train') loadDatasets();
   if (name === 'test') enterTest();
   if (name === 'home') homeStat();
+  if (name === 'rec') refreshBox();
   scrollTo({ top: 0, behavior: 'smooth' });
 }
 async function homeStat() {
@@ -27,6 +28,70 @@ async function homeStat() {
   } catch (e) { $('#home-stat').textContent = `자료를 불러오지 못했습니다 (${Store.where()}).`; }
 }
 
+/* ---------- 반복 횟수 다이얼 (1~5) ---------- */
+const DIAL = { v: 3, min: 1, max: 5, span: 240 };      // -120° ~ +120°
+function dialAngle(v) { return -DIAL.span / 2 + (v - DIAL.min) / (DIAL.max - DIAL.min) * DIAL.span; }
+function dialDraw() {
+  $('#dptr').style.transform = `rotate(${dialAngle(DIAL.v)}deg)`;
+  $('#dval').textContent = DIAL.v;
+  const d = $('#dial'); d.setAttribute('aria-valuenow', DIAL.v);
+  $('#dticks').querySelectorAll('text').forEach(t =>
+    t.classList.toggle('on', +t.dataset.v === DIAL.v));
+}
+function dialSet(v, quiet) {
+  v = Math.max(DIAL.min, Math.min(DIAL.max, Math.round(v)));
+  if (v === DIAL.v) return;
+  DIAL.v = v; dialDraw();
+  if (!quiet && navigator.vibrate) navigator.vibrate(8);
+}
+(function initDial() {
+  const g = $('#dticks');
+  let h = '';
+  for (let v = DIAL.min; v <= DIAL.max; v++) {
+    const a = (dialAngle(v) - 90) * Math.PI / 180;
+    h += `<text class="dtick" data-v="${v}" x="${66 + Math.cos(a) * 62}" y="${66 + Math.sin(a) * 62 + 4}">${v}</text>`;
+  }
+  g.innerHTML = h;
+  g.querySelectorAll('text').forEach(t => t.onclick = e => { e.stopPropagation(); dialSet(+t.dataset.v); });
+
+  const d = $('#dial');
+  let dragging = false;
+  const fromPoint = (cx, cy) => {
+    const r = d.getBoundingClientRect();
+    const x = cx - (r.left + r.width / 2), y = cy - (r.top + r.height / 2);
+    let deg = Math.atan2(x, -y) * 180 / Math.PI;           // 위쪽이 0도
+    deg = Math.max(-DIAL.span / 2, Math.min(DIAL.span / 2, deg));
+    return DIAL.min + (deg + DIAL.span / 2) / DIAL.span * (DIAL.max - DIAL.min);
+  };
+  const move = e => { if (!dragging) return; e.preventDefault();
+    const p = e.touches ? e.touches[0] : e; dialSet(fromPoint(p.clientX, p.clientY)); };
+  const up = () => { dragging = false; };
+  d.addEventListener('pointerdown', e => { if (REC.running) return;
+    dragging = true; d.setPointerCapture?.(e.pointerId); dialSet(fromPoint(e.clientX, e.clientY)); });
+  d.addEventListener('pointermove', move);
+  addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  d.addEventListener('wheel', e => { if (REC.running) return;
+    e.preventDefault(); dialSet(DIAL.v + (e.deltaY < 0 ? 1 : -1)); }, { passive: false });
+  d.addEventListener('keydown', e => {
+    if (REC.running) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowUp')   { e.preventDefault(); dialSet(DIAL.v + 1); }
+    if (e.key === 'ArrowLeft'  || e.key === 'ArrowDown') { e.preventDefault(); dialSet(DIAL.v - 1); }
+  });
+  dialDraw();
+})();
+
+/* ---------- 모음(녹음 파일) ---------- */
+let ACTIVE_BOX = null;
+async function refreshBox() {
+  try {
+    const bs = await Store.boxes();
+    ACTIVE_BOX = bs.find(b => b.active) || null;
+    $('#boxnow').innerHTML = ACTIVE_BOX
+      ? `이 녹음은 <b>${ACTIVE_BOX.name}</b> 모음에 들어갑니다.`
+      : '모음이 아직 없습니다. 모음 없이 저장됩니다.';
+  } catch { $('#boxnow').textContent = '모음을 확인하지 못했습니다.'; }
+}
+
 /* ===================== 녹음 ===================== */
 const REC = { plan: [], got: new Map(), i: -1, running: false, abort: false, sel: null };
 const key = (d, r) => d + '_' + r;
@@ -34,6 +99,7 @@ const key = (d, r) => d + '_' + r;
 function buildPlan(reps) {
   REC.plan = [];
   for (let r = 0; r < reps; r++) for (let d = 0; d <= 9; d++) REC.plan.push({ d, r });
+  REC.reps = reps;
 }
 function renderBeads() {
   $('#beads').innerHTML = REC.plan.map((p, i) =>
@@ -41,12 +107,12 @@ function renderBeads() {
 }
 const FR = () => Mic.FRAMES;
 function heat(cv, v, cell) {
-  const n = v.length / 8, px = cell || 10;
-  const c = cv.getContext('2d'); cv.width = n * px; cv.height = 8 * px;
-  for (let t = 0; t < n; t++) for (let b = 0; b < 8; b++) {
-    const x = v[t * 8 + b];
+  const B = Mic.BANDS || 8, n = v.length / B, px = cell || 10;   // 시간 n칸 × 멜 대역 B칸
+  const c = cv.getContext('2d'); cv.width = n * px; cv.height = B * px;
+  for (let t = 0; t < n; t++) for (let b = 0; b < B; b++) {
+    const x = v[t * B + b];
     c.fillStyle = `rgb(${40 + x * 215},${32 + x * 130},${21 + x * 40})`;
-    c.fillRect(t * px, (7 - b) * px, px, px);
+    c.fillRect(t * px, (B - 1 - b) * px, px, px);
   }
 }
 function renderTiles() {
@@ -67,6 +133,21 @@ function renderTiles() {
 }
 
 /* 소리 세기 그래프 */
+function showMsg(opt) {                       // {title, sub, count, dots, quiet, ring}
+  const m = $('#msg');
+  if (!opt) { m.classList.remove('on', 'quiet'); $('#big').style.visibility = ''; return; }
+  m.classList.add('on');
+  m.classList.toggle('quiet', !!opt.quiet);
+  $('#big').style.visibility = 'hidden';
+  $('#mtitle').textContent = opt.title || '';
+  $('#msub').textContent   = opt.sub || '';
+  $('#mcount').innerHTML = opt.count != null
+    ? `녹음이 곧 시작됩니다 <b>${opt.count}</b>`
+    : (opt.ring ? '<span class="ring"></span>' : '');
+  $('#mdots').innerHTML = opt.dots
+    ? [...Array(opt.dots.n).keys()].map(i => `<i class="${i < opt.dots.on ? 'on' : ''}"></i>`).join('')
+    : '';
+}
 const LV = new Array(220).fill(0);
 function drawWave(level) {
   LV.push(Math.min(1, level * 6)); LV.shift();
@@ -112,38 +193,91 @@ async function runRec() {
   try { await Mic.start(); }
   catch { toast('마이크를 쓸 수 없습니다. 권한을 확인해 주세요.'); return endRec(); }
 
-  $('#big').textContent = '!'; 
-  $('#hint').textContent = '곧 0부터 9까지 차례로 나옵니다. 화면의 숫자를 또박또박 한 번씩 말하면 됩니다.';
-  $('#rec-msg').textContent = '지침을 읽는 중… (3초)';
-  const t0 = performance.now();
-  while (performance.now() - t0 < 3000 && !REC.abort) { drawWave(Mic.frame().level); await sleep(33); }
+  // 1단계 — 배경 소음 측정 (따로 보여 준다)
+  showMsg({ quiet: true, ring: true,
+            title: '배경 소음을 재는 중',
+            sub: '잠깐만 조용히 해주세요. 주변 소리를 기준으로 잡습니다.' });
+  $('#hint').textContent = '1단계 · 소음 측정';
+  $('#rec-msg').textContent = '';
+  await Mic.calibrate(1300);
+  if (REC.abort) { showMsg(null); return endRec(); }
+
+  // 2단계 — 안내 + 3, 2, 1
+  const TITLE = '0부터 9까지, 또박또박 큰 소리로 이어서 말해 주세요';
+  const SUB   = '숫자마다 한 박자씩 쉬어 주세요. 쉬는 구간으로 열 개를 끊어 냅니다.';
+  $('#hint').textContent = '2단계 · 곧 시작합니다';
+  for (let c = 3; c >= 1; c--) {
+    if (REC.abort) break;
+    showMsg({ title: TITLE, sub: SUB, count: c });
+    const t = performance.now();
+    while (performance.now() - t < 1000 && !REC.abort) { drawWave(Mic.frame().level); await sleep(33); }
+  }
+  showMsg(null);
   if (REC.abort) return endRec();
 
-  $('#hint').textContent = '조용히 해주세요 — 주변 소음을 재는 중';
-  $('#rec-msg').textContent = '소음 기준을 잡는 중…';
-  await Mic.calibrate(900);
-  $('#rec-msg').textContent = '';
-
-  for (let i = 0; i < REC.plan.length; i++) {
+  for (let r = 0; r < REC.reps; r++) {
     if (REC.abort) break;
-    REC.i = i; renderBeads();
-    const p = REC.plan[i];
-    if (REC.got.has(key(p.d, p.r))) continue;
-    let res = await captureOne(p.d, p.r);
-    if (REC.abort) break;
-    if (!res || !res.ok) {
-      if (res && res.reason === 'cancel') { i--; continue; }
-      $('#hint').textContent = res && res.reason === 'short'
-        ? '너무 짧습니다. 다시 한 번 말해 주세요' : '소리가 들리지 않습니다. 다시 시도합니다';
-      await sleep(900); i--; continue;
+    if (r > 0) {                                   // 회차 사이
+      $('#hint').textContent = `${r + 1}회차`;
+      $('#rec-msg').textContent = `${REC.reps}회 중 ${r + 1}회차`;
+      for (let c = 2; c >= 1; c--) {
+        if (REC.abort) break;
+        showMsg({ title: `${r + 1}회차 — 다시 처음부터`, sub: SUB, count: c,
+                  dots: { n: REC.reps, on: r } });
+        const t = performance.now();
+        while (performance.now() - t < 1000 && !REC.abort) { drawWave(Mic.frame().level); await sleep(33); }
+      }
+      showMsg(null);
+      if (REC.abort) break;
     }
-    await sleep(200);                        // 가라앉은 뒤 0.2초
+    let done = false, tries = 0;
+    while (!done && !REC.abort && tries < 6) {
+      tries++;
+      REC.i = r * 10; renderBeads();
+      $('#rec-msg').textContent = `${REC.reps}회 중 ${r + 1}회차` + (tries > 1 ? ` · ${tries}번째 시도` : '');
+      $('#big').textContent = '0';
+      $('#hint').textContent = '지금부터 0, 1, 2 … 9 순서로 말해 주세요';
+      const res = await Mic.captureSequence({ need: 10, onTick: (lv, n, voicing) => {
+        drawWave(lv);
+        $('#big').textContent = n >= 10 ? '✓' : String(n);
+        $('#hint').textContent = n >= 10 ? '열 개를 다 받았습니다 — 그만 말해도 됩니다'
+                 : voicing ? `듣고 있습니다 — ${n}개까지 들었습니다`
+                           : `${n} / 10 개 들었습니다`;
+      }});
+      if (REC.abort) break;
+      const segs = (res && res.segs) || [];
+      if (res && res.reason === 'cancel') continue;
+      if (res && res.reason === 'timeout') {
+        $('#hint').textContent = '소리가 들리지 않았습니다. 다시 시작합니다';
+        await sleep(1200); continue;
+      }
+      if (segs.length === 10) {
+        segs.forEach((v, d) => REC.got.set(key(d, r), { d, r, v, ms: 0 }));
+        renderTiles(); renderBeads();
+        $('#big').textContent = '✓';
+        $('#hint').textContent = `열 개를 모두 받았습니다 (${r + 1}회차)`;
+        done = true; await sleep(900);
+      } else {
+        showMsg({ title: `${segs.length}개로 들렸습니다`,
+                  sub: segs.length < 10
+                    ? '열 개가 안 됐습니다. 더 큰 소리로, 숫자 사이를 한 박자씩 또렷하게 쉬고 다시 해주세요.'
+                    : '열 개보다 많습니다. 한 숫자를 두 번 끊어 말했을 수 있습니다. 이어서 또박또박 말해 주세요.' });
+        $('#hint').textContent = '다시 합니다';
+        await sleep(2800);
+        showMsg(null);
+      }
+    }
+    if (!done && !REC.abort) { toast('여러 번 실패했습니다. 조용한 곳에서 다시 해보세요.', 4000); break; }
   }
   REC.i = -1; renderBeads();
-  if (!REC.abort) { $('#big').textContent = '✓'; $('#hint').textContent = '모두 마쳤습니다. 결과 전송을 눌러 주세요.'; }
+  if (!REC.abort && REC.got.size) {
+    $('#big').textContent = '✓';
+    $('#hint').textContent = '모두 마쳤습니다. 이름을 적고 결과 전송을 눌러 주세요.';
+  }
   endRec();
 }
 function endRec() {
+  showMsg(null);
   REC.running = false;
   $('#b-start').disabled = false; $('#b-skip').disabled = true; $('#b-stop').disabled = true;
   Mic.stop(); renderTiles();
@@ -164,7 +298,7 @@ async function redoOne(k) {
 }
 
 /* 버튼 */
-$('#b-start').onclick = () => { buildPlan(Math.max(4, Math.min(10, +$('#reps').value || 4))); renderBeads(); runRec(); };
+$('#b-start').onclick = () => { buildPlan(DIAL.v); renderBeads(); runRec(); };
 $('#b-skip').onclick  = () => Mic.cancelCapture();
 $('#b-stop').onclick  = () => { abortRec(); toast('녹음을 멈췄습니다. 타일을 눌러 다시 녹음할 수 있습니다.'); };
 $('#b-redo').onclick  = () => { if (REC.sel) redoOne(REC.sel); };
@@ -172,12 +306,24 @@ $('#b-clear').onclick = () => { if (confirm('이 브라우저에 모아 둔 녹�
 $('#b-send').onclick  = async () => {
   const samples = [...REC.got.values()].map(s => ({ digit: s.d, rep: s.r, v: s.v }));
   if (!samples.length) return;
+  const who = $('#who').value.trim();
+  if (!who) {
+    toast('이름을 먼저 적어 주세요. 누가 보낸 자료인지 알아야 합니다.', 3200);
+    $('#who').focus();
+    $('#who').style.outline = '2px solid #FFD9A8';
+    setTimeout(() => $('#who').style.outline = '', 2200);
+    return;
+  }
   $('#b-send').disabled = true;
   try {
-    const d = await Store.save($('#who').value.trim(), samples);
+    const d = await Store.save(who, samples, ACTIVE_BOX && ACTIVE_BOX.id);
     toast(`${Store.where()}에 저장했습니다. 자료 번호 ${d.no}번 · ${d.count}개`, 3400);
     REC.got.clear(); REC.sel = null; renderTiles(); renderBeads();
   } catch (e) { toast('전송하지 못했습니다: ' + e.message, 3400); }
   $('#b-send').disabled = false;
 };
-renderTiles(); homeStat();
+$('#who').addEventListener('input', () => {
+  const v = $('#who').value.trim();
+  $('#whomask').innerHTML = v ? `<b>${maskName(v)}</b> 로 올라갑니다` : '&nbsp;';
+});
+renderTiles(); homeStat(); refreshBox();
