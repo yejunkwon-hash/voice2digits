@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="vendor/pretendard/pretendard.css">
 <link rel="stylesheet" href="vendor/katex.min.css">
 <script defer src="vendor/katex.min.js"></script>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=7">
 </head><body>
 <button id="b-admin" title="관리자">관리자</button>
 <div id="app">
@@ -165,7 +165,7 @@
           <span class="tiny sp" id="mf-src"></span></div>
         <div class="row" style="margin-top:8px">
           <button class="btn btn-ln btn-s" id="b-import">불러오기</button>
-          <button class="btn btn-ln btn-s" id="b-export" disabled>내보내기</button>
+          <button class="btn btn-ln btn-s" id="b-export" disabled title="학습을 마치거나 모델 파일을 불러오면 켜집니다">내보내기</button>
           <input type="file" id="mf-file" accept=".json,application/json" hidden>
         </div>
         <p class="tiny" id="mf-note" style="margin-top:8px">학습한 가중치를 <b>.json</b> 파일로 내보내고, 다시 불러와 그대로 분류하거나 이어서 학습할 수 있습니다. 파일을 여기로 끌어 놓아도 됩니다.</p>
@@ -294,16 +294,36 @@
 </div></div>
 
 <div class="toast" id="toast"></div>
-<script src="config.js"></script>
-<script src="js/store.js"></script>
-<script src="js/nn.js"></script>
-<script src="js/kernel-wasm.js"></script>
-<script src="js/engine.js"></script>
-<script src="js/modelfile.js"></script>
-<script src="js/audio.js"></script>
-<script src="js/math.js"></script>
-<script src="js/app.js"></script>
-<script src="js/train.js"></script>
-<script src="js/test.js"></script>
-<script src="js/admin.js"></script>
+<script src="config.js?v=7"></script>
+<script src="js/store.js?v=7"></script>
+<script src="js/nn.js?v=7"></script>
+<script src="js/kernel-wasm.js?v=7"></script>
+<script src="js/engine.js?v=7"></script>
+<script src="js/modelfile.js?v=7"></script>
+<script src="js/audio.js?v=7"></script>
+<script src="js/math.js?v=7"></script>
+<script src="js/app.js?v=7"></script>
+<script src="js/train.js?v=7"></script>
+<script src="js/test.js?v=7"></script>
+<script src="js/admin.js?v=7"></script>
+<script>
+/* 올라간 파일 점검 — 빠졌거나 예전 판이 섞여 있으면 학습 화면에 무엇이 문제인지 띄운다 */
+(function () {
+  var miss = [];
+  if (typeof NN === 'undefined') miss.push('js/nn.js');
+  if (typeof VD_KERNEL_WASM === 'undefined') miss.push('js/kernel-wasm.js');
+  if (typeof Engine === 'undefined') miss.push('js/engine.js');
+  if (typeof ModelFile === 'undefined') miss.push('js/modelfile.js');
+  var oldTrain = typeof initEngineChoice !== 'function';
+  if (!miss.length && !oldTrain) return;
+  var msg = '<b>파일이 제대로 올라가지 않았습니다.</b> ';
+  if (miss.length) msg += '찾지 못한 파일: <b>' + miss.join(', ') + '</b>. ';
+  if (oldTrain) msg += '<b>js/train.js</b> 가 예전 판입니다. ';
+  msg += 'GitHub 저장소의 <b>js 폴더 안</b>에 들어 있는지 확인한 뒤 Ctrl+Shift+R 로 새로고침해 주세요.';
+  ['eng-desc', 'mf-note'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) { el.innerHTML = msg; el.style.color = '#B3261E'; }
+  });
+})();
+</script>
 </body></html>
